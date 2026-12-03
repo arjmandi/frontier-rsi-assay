@@ -27,6 +27,7 @@ per-trial tables).
 | `records/approvals/` | The overseer agent's approval note for every pass |
 | `records/logs/` | The loop logs from the pod |
 | `records/VOID-sol-h100nvl.md` | Why the second (Codex) arm is void |
+| `records/leaderboard/` | Every FrontierRSI leaderboard trial on the two kernel tasks, as read on 2026-12-03, for the paper's comparison |
 
 Large files (transcripts, ASSAY journals, smoke runs, process snapshots) are not in git. They are in the
 [v1.0 release](https://github.com/arjmandi/frontier-rsi-assay/releases/tag/v1.0), one archive per stage:

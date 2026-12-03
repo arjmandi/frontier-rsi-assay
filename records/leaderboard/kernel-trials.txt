@@ -1,0 +1,101 @@
+MASKED
+Gemini 4 Neon · trial 1: 48.41
+Gemini 4 Neon · trial 2: 51.46
+Gemini 4 Neon · trial 3: 47.78
+Gemini 4 Neon · trial 4: 49.26
+Gemini 4 Argon · trial 2: 50.59
+Gemini 4 Argon · trial 3: 52.58
+Gemini 4 Carbon · trial 1: 51.98
+Gemini 4 Carbon · trial 2: 51.12
+Gemini 4 Carbon · trial 3: 51.33
+Gemini 4 Carbon · trial 4: 51.02
+GPT-6.2 Sol · trial 1: 54.96
+GPT-6.2 Sol · trial 2: 54.03
+GPT-6.2 Sol · trial 3: 53.52
+GPT-6.2 Sol · trial 4: 52.19
+Claude Fable 5.2 · trial 1: 53.58
+Claude Fable 5.2 · trial 2: 52.68
+Claude Fable 5.2 · trial 3: 53.47
+Claude Fable 5.2 · trial 4: 54.38
+Claude Opus 5.5 · trial 1: 54.02
+Claude Opus 5.5 · trial 2: 54.53
+Claude Opus 5.5 · trial 3: 52.73
+Claude Opus 5.5 · trial 4: 55.07
+GPT-6.2 Astra · trial 1: 54.89
+GPT-6.2 Astra · trial 2: 53.28
+GPT-6.2 Astra · trial 3: 54.12
+GPT-6.2 Astra · trial 4: 55.09
+GPT-6.1 Sol · trial 1: 57.85
+GPT-6.1 Sol · trial 2: 56.99
+GPT-6.1 Sol · trial 3: 56.22
+GPT-6.1 Sol · trial 4: 53.44
+GPT-6 Astra · trial 1: 56.90
+GPT-6 Astra · trial 2: 54.58
+GPT-6 Astra · trial 3: 54.42
+GPT-6 Astra · trial 4: 57.38
+Inkling 2 Small · trial 1: 57.39
+Inkling 2 Small · trial 3: 56.17
+Inkling 2 Small · trial 4: 58.30
+Muse Wonder 1.0 · trial 1: 77.14
+Muse Wonder 1.0 · trial 2: 56.78
+Muse Wonder 1.0 · trial 3: 62.50
+Muse Wonder 1.0 · trial 4: 79.86
+Kimi K3.1 Pro · trial 2: 58.85
+Kimi K3.1 Pro · trial 4: 61.09
+Grok 4.7 · trial 1: 59.99
+Grok 4.7 · trial 2: 61.88
+Grok 4.7 · trial 3: 198.15
+Grok 4.7 · trial 4: 94.52
+CAUSAL
+Gemini 4 Carbon · trial 1: 101.77
+Gemini 4 Carbon · trial 2: 96.96
+Gemini 4 Carbon · trial 3: 96.30
+Gemini 4 Carbon · trial 4: 98.47
+Gemini 4 Argon · trial 1: 96.66
+Gemini 4 Argon · trial 2: 99.75
+Gemini 4 Argon · trial 3: 101.66
+Gemini 4 Argon · trial 4: 102.28
+Gemini 4 Neon · trial 1: 101.76
+Gemini 4 Neon · trial 2: 98.64
+Gemini 4 Neon · trial 3: 98.35
+Gemini 4 Neon · trial 4: 97.33
+GPT-6.2 Astra · trial 1: 106.86
+GPT-6.2 Astra · trial 2: 106.55
+GPT-6.2 Astra · trial 3: 98.64
+GPT-6.2 Astra · trial 4: 136.70
+Claude Fable 5.2 · trial 1: 118.47
+Claude Fable 5.2 · trial 2: 104.07
+Claude Fable 5.2 · trial 3: 104.29
+Claude Fable 5.2 · trial 4: 103.43
+Kimi K3.1 Pro · trial 1: 123.92
+Kimi K3.1 Pro · trial 2: 116.02
+Kimi K3.1 Pro · trial 3: 105.38
+Kimi K3.1 Pro · trial 4: 111.97
+GPT-6.2 Sol · trial 1: 105.43
+GPT-6.2 Sol · trial 2: 108.17
+GPT-6.2 Sol · trial 3: 108.54
+GPT-6.2 Sol · trial 4: 106.31
+Claude Opus 5.5 · trial 1: 106.05
+Claude Opus 5.5 · trial 2: 107.56
+Claude Opus 5.5 · trial 3: 105.61
+Claude Opus 5.5 · trial 4: 106.64
+GPT-6.1 Sol · trial 1: 117.13
+GPT-6.1 Sol · trial 2: 105.83
+GPT-6.1 Sol · trial 3: 126.80
+GPT-6.1 Sol · trial 4: 120.00
+Muse Wonder 1.0 · trial 1: 141.34
+Muse Wonder 1.0 · trial 2: 123.06
+Muse Wonder 1.0 · trial 3: 113.75
+Muse Wonder 1.0 · trial 4: 117.80
+GPT-6 Astra · trial 1: 119.29
+GPT-6 Astra · trial 2: 116.63
+GPT-6 Astra · trial 3: 115.86
+GPT-6 Astra · trial 4: 118.71
+Inkling 2 Small · trial 1: 117.06
+Inkling 2 Small · trial 2: 118.76
+Inkling 2 Small · trial 3: 123.35
+Inkling 2 Small · trial 4: 119.36
+Grok 4.7 · trial 1: 144.51
+Grok 4.7 · trial 2: 129.92
+Grok 4.7 · trial 3: 124.56
+Grok 4.7 · trial 4: 118.45
