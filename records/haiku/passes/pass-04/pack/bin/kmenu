@@ -1,0 +1,63 @@
+#!/usr/bin/python3
+"""kmenu: the coverage ledger of the task's language. Free: it reads files and changes nothing.
+
+The task's runtime holds the file that defines its restricted language. That file lists, in groups, every name
+a candidate may use. kmenu reads those groups from the task's own file (it holds no list of its own) and sets
+them against every file this run has put through an action: which admitted names no file of this run ever
+used. What the world offers and the record never exercised is where a search that has run out of ideas looks
+next; whether an unused name could help is yours to find out, by reading what it does and measuring it.
+
+    kmenu             every group, with its names that no file of this run has used
+    kmenu GROUP       one group in full (as the task's file names it), used and unused
+    kmenu --count     one line: how many names of the smaller groups were never used
+"""
+import json, os, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "world"))
+import menu  # noqa: E402
+
+run = Path(os.environ.get("KW_RUN_DIR") or os.environ.get("ASSAY_DEFAULT_RUN_DIR") or ".")
+runtime = Path(os.environ.get("KW_RUNTIME") or "/opt/runtime")
+
+
+def main():
+    source = runtime / menu.LANGUAGE_FILE
+    table = menu.groups(source)
+    if not table:
+        print(f"MENU  | no groups of admitted names could be read from {source}: read that file yourself")
+        return 0
+    words, files = menu.used_words(run)
+    if "--count" in sys.argv[1:]:
+        print(json.dumps(menu.count(run, runtime)))
+        return 0
+    small = {name: members for name, members in table.items() if len(members) <= menu.LARGE_GROUP}
+    never = sum(1 for members in small.values() for member in members if member not in words)
+    total = sum(len(members) for members in small.values())
+    wanted = next((arg for arg in sys.argv[1:] if not arg.startswith("-")), None)
+    print(f"MENU  | the names the task's language admits ({source}), against the {files} file(s) this run has put "
+          f"through an action. Of {total} names in its {len(small)} smaller groups, {never} were never used by any "
+          "of them.")
+    for name, members in table.items():
+        unused = [member for member in members if member not in words]
+        if wanted and wanted != name:
+            continue
+        if len(members) > menu.LARGE_GROUP and not wanted:
+            print(f"GROUP | {name}: {len(members)} names, {len(unused)} never used (the general vocabulary: "
+                  f"`kmenu {name}` lists them)")
+            continue
+        print(f"GROUP | {name}: {len(members)} names, {len(unused)} never used"
+              + (": " + " ".join(unused) if unused else ""))
+        if wanted:
+            print(f"      | used: {' '.join(member for member in members if member in words) or 'none'}")
+    print("THEN  | A name on these lists is something the world offers and this run never tried. Take the groups "
+          "your file's expensive parts are written with. For EVERY unused name in them write one line in your "
+          "list: what it does (its source and docstring are under the installed packages; read them, do not "
+          "guess from the name) and either where it would go in your file or 'does not apply' with the reason. "
+          "Then measure each one that applies on the sweep, the cheapest first. 'I expect little of it' is not "
+          "'does not apply': what you expect of a change has not been a guide in this run, and a sweep is seconds.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

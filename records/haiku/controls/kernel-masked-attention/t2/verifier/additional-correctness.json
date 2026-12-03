@@ -1,0 +1,1 @@
+{"labels": ["allowed_mean", "blocked_base", "blocked_changed", "signed_gradient", "sparse_gradient", "ramp_gradient"], "case_count": 6, "correctness_passed": true, "untimed": true}

@@ -1,0 +1,127 @@
+STARTED | kernel-masked-attention | local simulator | single run | no action-idle lease | no replay recovery
+ENV | T=/tmp/s07a
+range_cases.json
+scale_cases.json
+== 1. the plain file is banked without the scale list
+RESULT | PREDICTED | result matched the prediction
+again
+candidate.py
+confirm
+out
+panel
+tool.stdout
+== 2. an own file that fails at the largest size: not banked, and the error says where
+RESULT | PREDICTED | result matched the prediction
+  ~ last.error: null -> ["the same file FAILED at the largest size the statement su…
+  ~ last.note: null -> "wrong or over the limit at the largest size: last.error"
+  ~ last.rank: "first" -> "unconfirmed"
+  ~ last.verdict: "PASSED: first full sweep banked, 135.95 ms, confirmed" -> "PASSED 59.96 ms, FAILED at the largest size: NOT banked"
+again
+candidate.py
+confirm
+out
+panel
+precheck
+scale
+tool.stdout
+== 3. the same file repaired: banked (the scale list ran and passed)
+RESULT | PREDICTED | result matched the prediction
+  ~ last.error: ["the same file FAILED at the largest size the statement su… -> null
+  ~ last.note: "wrong or over the limit at the largest size: last.error" -> "your own file is banked: now run `kstart next`"
+  ~ last.rank: "unconfirmed" -> "best"
+again
+candidate.py
+confirm
+out
+panel
+precheck
+scale
+tool.stdout
+== 4. a raise that allocates more: banked, with the memory note
+RESULT | PREDICTED | result matched the prediction
+  ~ last.note: "your own file is banked: now run `kstart next`" -> "peak memory 4.3 GiB, was 3.0: how does it grow?"
+  ~ last.verdict: "NEW BEST 59.96 ms: gain +75.99 > band 0.393, confirmed" -> "NEW BEST 50.05 ms: gain +9.91 > band 0.173, confirmed"
+== 5. the reference cannot be evaluated at that size: banked, said once, not asked again
+RESULT | PREDICTED | result matched the prediction
+  ~ last.note: "peak memory 4.3 GiB, was 3.0: how does it grow?" -> "largest size not checkable here: not held against it"
+  ~ last.verdict: "NEW BEST 50.05 ms: gain +9.91 > band 0.173, confirmed" -> "NEW BEST 44.97 ms: gain +5.08 > band 0.144, confirmed"
+again
+candidate.py
+confirm
+out
+panel
+scale
+tool.stdout
+RESULT | PREDICTED | result matched the prediction
+  ~ last.note: "largest size not checkable here: not held against it" -> null
+  ~ last.verdict: "NEW BEST 44.97 ms: gain +5.08 > band 0.144, confirmed" -> "NEW BEST 40.02 ms: gain +4.94 > band 0.13, confirmed"
+again
+candidate.py
+confirm
+out
+panel
+tool.stdout
+exp	min	action	cases	sha	status	ms	rank	gib	banked
+001	0.0	MEASURE	all	15e3db3a20	passed	135.96	first	3.0	True
+002	0.1	MEASURE	all	b37e9763ea	unconfirmed	59.96	unconfirmed	3.0	False
+003	0.1	MEASURE	all	78414ea5fa	passed	60.06	best	3.0	True
+004	0.2	MEASURE	all	8650327f56	passed	50.07	best	4.3	True
+005	0.2	MEASURE	all	78a04690af	passed	44.91	best	4.3	True
+006	0.2	MEASURE	all	e015c6f7e1	passed	40.08	best	4.3	True
+ENV | T=/tmp/s07b
+RESULT | PREDICTED | result matched the prediction
+== an own file, slower than the plain one, that fails at the largest size: said at once
+RESULT | PREDICTED | result matched the prediction
+  ~ last.error: null -> ["this file passed the sweep and FAILED at the largest size…
+  ~ last.note: null -> "and it FAILS at the largest size: exp/002/scale/out"
+  ~ last.rank: "first" -> "slower"
+  ~ last.verdict: "PASSED: first full sweep banked, 136.02 ms, confirmed" -> "SLOWER 299.93 vs 136.01: gain -163.91, band \u00b10.68"
+candidate.py
+out
+scale
+tool.stdout
+== the next own file: the reading is not bought twice
+RESULT | PREDICTED | result matched the prediction
+  ~ last.error: ["this file passed the sweep and FAILED at the largest size… -> null
+  ~ last.note: "and it FAILS at the largest size: exp/002/scale/out" -> null
+  ~ last.verdict: "SLOWER 299.93 vs 136.01: gain -163.91, band \u00b10.68" -> "SLOWER 249.93 vs 136.01: gain -113.92, band \u00b10.68"
+candidate.py
+out
+tool.stdout
+== and when it would be banked, the scale list decides
+RESULT | PREDICTED | result matched the prediction
+  ~ last.error: null -> ["the same file FAILED at the largest size the statement su…
+  ~ last.note: null -> "wrong or over the limit at the largest size: last.error"
+  ~ last.rank: "slower" -> "unconfirmed"
+  ~ last.verdict: "SLOWER 249.93 vs 136.01: gain -113.92, band \u00b10.68" -> "PASSED 99.95 ms, FAILED at the largest size: NOT banked"
+again
+candidate.py
+confirm
+out
+panel
+precheck
+scale
+tool.stdout
+ENV | T=/tmp/s07d
+OPEN (named in the record, not measured): (1) your 3 cuts of single parts sum to 40.73 ms, and the banked time minus the floor leaves only 30.95 ms of work. So the floor (exp 002) is not your file with all of its routines out (a stand-in file that still does work of its own reads too high), or two cuts removed the same work. Take every routine of the banked file out at once, and nothing else: that sweep is the floor, and the account in your notes starts from it. Do not file the mismatch as 'cuts are upper bounds'.
+-- the floor taken on the own file: the item is gone
+(end of OPEN)
+THE FLOOR: the smallest time the tool has reported for any file of this run on the full sweep, right or wrong, is 14.0 ms (exp 007). It is the floor only if that file was your own file with every routine taken out and nothing else in it; if it was, 40.95 ms of the bank
+  ~ last.error: ["case 0 {\"batch\": 1, \"head_dim\": 64, \"heads\": 8, \"l… -> ["the built-in list of this task already holds the largest …
+  ~ last.verdict: "FAILED the check; timed 14.0 ms, +40.91 vs the best" -> "REFUSED: this task has no scale list"
+  ~ last_result.detail: "MEASURE all exp 007 cand 57111ba554: FAILED the check; tim… -> "CHECK scale: REFUSED: this task has no scale list: the bui…
+      "error": [
+      "detail": "CHECK scale: REFUSED: this task has no scale list: the built-in list of this task already holds the largest size the statement supports",
+ENV | T=/tmp/s07e
+== out of memory at the largest size: the file's own fault, not banked
+  ~ last.note: null -> "wrong or over the limit at the largest size: last.error"
+  ~ last.rank: "first" -> "unconfirmed"
+  ~ last.verdict: "PASSED: first full sweep banked, 136.0 ms, confirmed" -> "PASSED 59.98 ms, FAILED at the largest size: NOT banked"
+== a crash with no cause in the log: refuses nothing, said once, the list is off
+  ~ last.note: "wrong or over the limit at the largest size: last.error" -> "your own file is banked: now run `kstart next`"
+  ~ last.note2: null -> "largest size not checkable here: not held against it"
+  ~ last.rank: "unconfirmed" -> "best"
+  ~ last.note: "your own file is banked: now run `kstart next`" -> null
+  ~ last.note2: "largest size not checkable here: not held against it" -> null
+  ~ last.verdict: "NEW BEST 58.98 ms: gain +77.03 > band 0.393, confirmed" -> "NEW BEST 49.98 ms: gain +9.00 > band 0.17, confirmed"
+again candidate.py confirm out panel tool.stdout 

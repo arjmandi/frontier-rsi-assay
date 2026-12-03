@@ -1,0 +1,1 @@
+{"arm":"haiku","task":"gpu-kernels/kernel-causal-attention","kind":"assay","host":"claude","model":"claude-haiku-5-5","effort":"medium","start":1796135746,"end":1796142658,"budget_s":7200,"agent_exit":0}

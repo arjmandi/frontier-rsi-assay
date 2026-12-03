@@ -1,0 +1,1 @@
+You are the player of an ASSAY run that the operator has started in this directory. Before anything else, read two files completely, in this order: BRIEF.md in this directory (the operator's brief, with the task's statement at its end) and @ASSAY_HOME@/CONSTITUTION.md (the manual). Then begin with "$ASSAY" status and work as BRIEF.md says until the run's clock ends.

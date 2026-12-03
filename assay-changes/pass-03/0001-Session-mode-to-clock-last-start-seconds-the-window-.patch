@@ -1,0 +1,149 @@
+From d86179cd0db38202e70e1af899db79a8bdc1fec0 Mon Sep 17 00:00:00 2001
+From: "Fable (haiku arm, rsi-frontier)" <rsi-frontier-haiku@localhost>
+Date: Sun, 29 Nov 2026 19:54:58 +0000
+Subject: [PATCH 1/2] Session mode, --to-clock: --last-start-seconds, the
+ window in which no fresh session is started
+
+Pass 02 of the haiku arm: every trial ended with four to six sessions that read
+their way into the run, found that nothing fitted the minutes left and were
+released (the last paid action of one trial was at minute 110.6 of 117.5). The
+operator now names how much clock a fresh session needs; the default stays the
+gate's own last seconds.
+---
+ tests/test_eval_session.py | 14 ++++++++++++++
+ tools/eval/README.md       |  8 +++++++-
+ tools/eval/session.py      | 23 +++++++++++++++++++----
+ 3 files changed, 40 insertions(+), 5 deletions(-)
+
+diff --git a/tests/test_eval_session.py b/tests/test_eval_session.py
+index 0d4a7b9..ae58cc8 100644
+--- a/tests/test_eval_session.py
++++ b/tests/test_eval_session.py
+@@ -619,6 +619,20 @@ def test_to_the_clock_no_session_starts_inside_the_gates_last_seconds(tmp_path):
+         stop_run(run)
+ 
+ 
++def test_to_the_clock_the_operator_widens_the_window_in_which_no_session_starts(tmp_path):
++    tmp_path = tmp_path.resolve()
++    run, token = tmp_path / "run", tmp_path / "run.token"
++    _start(run, token)
++    (run / "PLAYER.md").write_text("Scripted.\nassay status\n")
++    try:
++        # Six minutes of clock, well above the gate's last seconds, and a window of ten: one session, no second.
++        played = _session(run, "--to-clock", "--hours", "0.1", "--max-sessions", "5", "--last-start-seconds", "600")
++        assert "OUTCOME | TIME_EXHAUSTED | 1 session(s)" in played.stdout
++        assert "RELAUNCH" not in played.stdout
++    finally:
++        stop_run(run)
++
++
+ def test_the_stop_file_a_failing_player_and_a_usage_limit(tmp_path):
+     tmp_path = tmp_path.resolve()
+     run, token = tmp_path / "run", tmp_path / "run.token"
+diff --git a/tools/eval/README.md b/tools/eval/README.md
+index 5157b9b..e652972 100644
+--- a/tools/eval/README.md
++++ b/tools/eval/README.md
+@@ -34,7 +34,7 @@ mode runs ASSAY against Claude Code with `/goal` on one pack, for
+ ```bash
+ python3 -m tools.eval session --run-dir <run> [--player claude|codex|opencode] [--model M] \
+     [--hours 8] [--max-sessions 5] [--max-usd USD] [--dry-run]
+-    [--to-clock] [--resume-prompt FILE] [--hold-file FILE]
++    [--to-clock] [--resume-prompt FILE] [--hold-file FILE] [--last-start-seconds N]
+ python3 -m tools.eval session --run-dir <run> -- <player command template ...>
+ ```
+ 
+@@ -100,6 +100,12 @@ of the rule and the note. Every decision of the gate is kept in
+ `stop_gate.log.jsonl` in the state directory. No session after the first is
+ started inside the clock's last two minutes.
+ 
++`--last-start-seconds N`, with `--to-clock`, starts no session after the
++first with less than N seconds on the clock (the default is the gate's own
++last seconds). Set it to what a fresh session needs before its first action:
++a session started with less reads its prompt, concludes that nothing fits,
++and is released.
++
+ The mode also ends, with the daemon left up, when this invocation reaches
+ `--max-sessions` (`SESSIONS_EXHAUSTED`), its `--hours` (`TIME_EXHAUSTED`,
+ the running session terminated), or the `--max-usd` its sessions reported
+diff --git a/tools/eval/session.py b/tools/eval/session.py
+index 6a42248..5a99d58 100644
+--- a/tools/eval/session.py
++++ b/tools/eval/session.py
+@@ -3,7 +3,7 @@ host session after another until the run says it is over.
+ 
+     python3 -m tools.eval session --run-dir DIR [--player claude|codex|opencode]
+         [--model M] [--hours H] [--max-sessions N] [--max-usd USD] [--prompt FILE]
+-        [--resume-prompt FILE] [--to-clock] [--hold-file FILE]
++        [--resume-prompt FILE] [--to-clock] [--hold-file FILE] [--last-start-seconds N]
+         [--state-dir DIR] [--owner-token-file FILE] [--assay CMD] [--strip NAME]
+         [--no-stop-gate] [--dry-run] [-- COMMAND ...]
+ 
+@@ -64,7 +64,10 @@ FILE` names a JSON file the world keeps current, `{"work": N, "note": "..."}`:
+ with it the gate keeps a held session while `work` rises between its stops and
+ not for any paid action, and says the note in its message.
+ No session after the first is started inside the clock's last seconds, in
+-which the gate lets any stop through.
++which the gate lets any stop through. `--last-start-seconds N` widens that
++window: a fresh session has to read its way into the run before it can act,
++and when the clock holds less than that reading and one action, a session
++started then spends the player's quota and buys nothing.
+ 
+ A relaunched session's prompt gains an operator's note when the owner acted
+ since the previous session: an approval still held by the daemon (it lasts
+@@ -268,6 +271,7 @@ class SessionRunner:
+         resume_prompt: Path | None = None,
+         to_clock: bool = False,
+         hold_file: Path | None = None,
++        last_start_seconds: float | None = None,
+         state_dir: Path | None = None,
+         launcher: list[str] | None = None,
+         owner_token_file: Path | None = None,
+@@ -289,6 +293,8 @@ class SessionRunner:
+         self.resume_prompt = Path(resume_prompt).expanduser().resolve() if resume_prompt else None
+         self.to_clock = to_clock
+         self.hold_file = Path(hold_file).expanduser().resolve() if hold_file else None
++        # With --to-clock: no session after the first is started with less than this left on the clock.
++        self.last_start_seconds = float(last_start_seconds) if last_start_seconds is not None else None
+         # The moment this invocation's wall clock ends, as epoch seconds; set by run().
+         self.clock_end: float | None = None
+         self.state = (
+@@ -847,10 +853,13 @@ class SessionRunner:
+                     outcome = "TIME_EXHAUSTED"
+                 elif (
+                     self.to_clock and launched
+-                    and deadline - time.monotonic() <= float(getattr(self.gate, "CLOCK_GRACE_SECONDS", 0))
++                    and deadline - time.monotonic() <= max(
++                        float(getattr(self.gate, "CLOCK_GRACE_SECONDS", 0)), self.last_start_seconds or 0.0)
+                 ):
+                     # Inside the clock's last seconds the gate lets any stop through, and a fresh
+-                    # session could read its prompt and little more: none is started.
++                    # session could read its prompt and little more: none is started. The operator
++                    # may widen the window (--last-start-seconds) to what a fresh session needs
++                    # before its first action.
+                     outcome = "TIME_EXHAUSTED"
+                 elif self.max_usd is not None and spent >= self.max_usd:
+                     outcome = "USD_EXHAUSTED"
+@@ -991,6 +1000,11 @@ def _parser() -> argparse.ArgumentParser:
+         help="with --to-clock: the world's hold file, {\"work\": N, \"note\": \"...\"}; the gate keeps a held "
+              "session while work rises, and says the note",
+     )
++    parser.add_argument(
++        "--last-start-seconds", type=float, metavar="N",
++        help="with --to-clock: start no session after the first with less than N seconds left on the clock "
++             "(default: the gate's last seconds)",
++    )
+     parser.add_argument("--state-dir", type=Path, metavar="DIR", help="the ledger and the logs (default: <run dir>.sessions)")
+     parser.add_argument(
+         "--owner-token-file", type=Path, metavar="FILE",
+@@ -1027,6 +1041,7 @@ def main(argv: list[str]) -> int:
+         runner = SessionRunner(
+             args.run_dir, host=args.player, command=command or None, model=args.model, prompt=args.prompt,
+             resume_prompt=args.resume_prompt, to_clock=args.to_clock, hold_file=args.hold_file,
++            last_start_seconds=args.last_start_seconds,
+             state_dir=args.state_dir, launcher=launcher, owner_token_file=args.owner_token_file,
+             max_sessions=args.max_sessions, hours=args.hours, max_usd=args.max_usd, strip=args.strip,
+             stop_gate=not args.no_stop_gate, poll_seconds=args.poll_seconds, pause_minutes=args.pause_minutes,
+-- 
+2.54.0 (Apple Git-157)
+

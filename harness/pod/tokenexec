@@ -1,0 +1,8 @@
+#!/bin/bash
+# tokenexec <command...>: read the Claude sign-in token from file descriptor 3 into the environment, close the
+# descriptor, and run the command. The caller opens fd 3 on the root-only token file, so the token never
+# appears on any command line (every user on the pod can read command lines with ps).
+IFS= read -r CLAUDE_CODE_OAUTH_TOKEN <&3 || { echo "tokenexec: no token on fd 3" >&2; exit 1; }
+exec 3<&-
+export CLAUDE_CODE_OAUTH_TOKEN
+exec "$@"

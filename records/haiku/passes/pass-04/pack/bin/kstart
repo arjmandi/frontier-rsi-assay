@@ -1,0 +1,165 @@
+#!/usr/bin/python3
+"""kstart: where a session starts. Free: it reads the record and changes nothing.
+
+It prints the live clock, which session of the run this is, and, for a session after the first, the way of
+reading this session starts from (its lens). A lens is a way of making a list by enumeration: it says what to
+read and what to write one line about, never what to build. The lenses rotate with the session number, so that
+two sessions in a row do not ask the record the same question, and a lens whose material the record does not
+hold yet (nothing to reopen) is passed over.
+
+Pass 04. The account by parts and the range are no longer lenses of their own (in pass 03 they produced
+reading and no raise in eight sessions of four trials): taking a part out is an instrument the brief
+describes, and the range is `kcases` and `MEASURE cases=range`, which the lens on settings uses. The menu is
+exhaustive (one line for every unused name, a sweep for every one that applies), and the lens on the lines
+that run on every call is new.
+"""
+import json, os, sys, time
+from pathlib import Path
+
+run = Path(os.environ.get("KW_RUN_DIR") or os.environ.get("ASSAY_DEFAULT_RUN_DIR") or ".")
+SHORT_MINUTES = 12.0
+
+LENSES = [
+    ("LINE BY LINE",
+     "Read the most expensive loop of best/candidate.py one line at a time (the newest PROBE or part taken out "
+     "in `ktried` says which loop that is; if neither exists, time the parts first). Beside EVERY line write one "
+     "of: needed here; could run once, outside the loop; could run on fewer elements; could be a cheaper "
+     "operation that gives the same numbers within the task's tolerance; guards against an input the statement "
+     "rules out (read the statement's promises about the inputs again: work that defends against what cannot "
+     "happen is not needed); not needed at all. Every line not marked 'needed here' is a candidate of a few "
+     "lines. Look each up with `ktried WORD`, then measure the ones the record does not hold on the sweep, the "
+     "cheapest first, one change per sweep."),
+    ("THE MENU",
+     "Run `kmenu`: it lists the names the task's language admits that no file of this run has ever used. Take "
+     "the groups your file's expensive parts are written with. For EVERY unused name in them write one line: "
+     "what it does (read its docstring and source under the installed packages; do not guess from the name), "
+     "and either where it would go in best/candidate.py or 'does not apply' with the reason. Do the same for "
+     "the arguments and options of the constructs the file does use that it leaves at their defaults. Then "
+     "measure every item that applies, on the sweep, the cheapest first: one item, one sweep. Do not rank the "
+     "items by what you expect of them, and do not let a probe of one part on one shape close an item: 'I "
+     "expect little of it' is not 'does not apply'."),
+    ("EVERY CALL",
+     "A sweep is many cases, and every case pays everything your file does once per call outside its loops: "
+     "copies, conversions, allocations, launches, bookkeeping, checks. Small cases are made of little else. "
+     "(a) MEASURE a copy of the file with all of your routines taken out (it fails the check and still reports "
+     "its time, `last.raw_ms`): that is what the sweep costs with none of your work in it, and the difference "
+     "from the banked time is what your work costs in all. (b) List every statement of run() and of what it "
+     "calls that executes once per call, outside the loops, and beside each: needed on every call; could be "
+     "done once for several uses; could be folded into a routine that already runs; could be cheaper; not "
+     "needed. (c) Take the largest of them out one at a time (`last.cut_ms`) to see what each costs. (d) "
+     "Measure a candidate for each line not marked 'needed', the cheapest first."),
+    ("SETTINGS, TWO AT A TIME",
+     "Every setting of the banked file (a size, a count, a flag, an option) was chosen at some moment, for "
+     "some shape, on some earlier version of the file, and most were chosen one at a time, although settings "
+     "interact. List each part with its settings, and beside each the event that measured it on the file AS IT "
+     "IS NOW: most have none. For each expensive part run one PROBE that times a grid over two of its settings "
+     "at once (every pair of values, not one value changed at a time), on at least three shapes of different "
+     "size taken from `kcases`, not only the largest. A probe times less than the tool does: MEASURE what the "
+     "grid favours on the sweep. Then run `kcases`: the built-in total is decided by its largest cases, so a "
+     "setting chosen by the sweep is chosen by them. Where the grid's best setting differs with a property of "
+     "the input (not with an exact shape of the list), let the file choose by that property, and time it with "
+     "`MEASURE cases=range` as well as `cases=all`: the range panel holds what the built-in list lacks."),
+    ("REOPEN",
+     "Run `\"$ASSAY\" status` and read OPEN, then `ktried` with no word and read the reasons. Mark every idea "
+     "that was closed by (a) one sweep of one build, above all a construction that lost by little; (b) a build "
+     "that changed two things at once; (c) a build that inherited settings chosen for another construction; "
+     "(d) a probe on one shape; (e) an expectation with no sweep at all; or (f) a rule about the tools that "
+     "was read and never tried. Take the two that lost by least. For each: read what the losing build changed "
+     "line by line, build it again with one change at a time, give it a grid of its own settings, and sweep "
+     "it. An idea is closed by two different builds that lose, not by one."),
+]
+
+
+def minutes_left():
+    try:
+        end = float(os.environ["DEADLINE_EPOCH"]) - float(os.environ.get("KW_RESERVE_SECONDS", "150"))
+    except (KeyError, ValueError):
+        return None
+    return max(0.0, end - time.time()) / 60.0
+
+
+def ended_sessions():
+    place = os.environ.get("KW_SESSIONS_DIR")
+    if not place:
+        return 0
+    try:
+        value = json.loads((Path(place) / "sessions.json").read_text())
+    except (OSError, ValueError):
+        return 0
+    return len(value) if isinstance(value, list) else 0
+
+
+def rows():
+    """runs.tsv as a list of dictionaries (empty when it cannot be read)."""
+    try:
+        lines = (run / "runs.tsv").read_text().splitlines()
+    except OSError:
+        return []
+    if not lines:
+        return []
+    head = lines[0].split("\t")
+    return [dict(zip(head, line.split("\t"))) for line in lines[1:]]
+
+
+def own_design_banked(table):
+    """Whether an implementation of the player's own is banked: some full sweep after the first banking raised the
+    best (runs.tsv, column `rank`), and the banked file has at least thirty lines of code."""
+    if not table:
+        return True
+    raised = any(row.get("rank") == "best" for row in table)
+    try:
+        code = [line for line in (run / "best" / "candidate.py").read_text(errors="replace").splitlines()
+                if line.strip() and not line.strip().startswith("#")]
+    except OSError:
+        return raised
+    return raised and len(code) >= 30
+
+
+def something_to_reopen(table):
+    """Whether the record holds a candidate that was swept and not banked: without one there is nothing to reopen."""
+    return sum(1 for row in table if row.get("rank") in ("slower", "tie") and not row.get("same_as")) >= 3
+
+
+def main():
+    left = minutes_left()
+    session = ended_sessions() + 1
+    clock = "no deadline is set" if left is None else f"{left:.1f} min left in which a run may start"
+    print(f"START | session {session} of this run | {clock}")
+    if session == 1:
+        print("LENS  | none: this is the first session. Work as BRIEF.md says.")
+        return 0
+    table = rows()
+    if left is not None and left < SHORT_MINUTES:
+        print("LENS  | THE LAST MINUTES. Under twelve minutes are left, and in the last four no fresh session is "
+              "started: what the clock still holds is bought in this session or not at all. Do not read the manual "
+              "again and do not start a reading. Run `\"$ASSAY\" status`. "
+              "(1) If OPEN names candidates to combine, combine them and MEASURE. (2) Else run `ktried -n 12`: take "
+              "the newest change that raised the best and make the same change in the next part of the file where "
+              "it applies, then the next. (3) Else build the item of the notes' Plan that was never measured, "
+              "whatever was expected of it. Do not sweep a setting that `ktried` already shows. A sweep takes "
+              "seconds: while the status says the clock holds one, there is time for one, and the turn does not "
+              "end before the clock does.")
+        return 0
+    if not own_design_banked(table):
+        print("LENS  | none yet. The banked file is still a short one, calls into library routines: no routines of "
+              "this run's own for the forward and the backward have been banked. Do not study it. Write the design you would write for this task into work/candidate.py now and "
+              "MEASURE it; an estimate that it does not fit the minutes left is the least reliable number you have, "
+              "and a failed build leaves the banked best where it is. If an earlier session left a version of its own "
+              "in work/ or exp/ that lost, that is your start: read its most expensive loop line by line for work "
+              "that is not needed there, before any setting.")
+        return 0
+    order = list(range(len(LENSES)))
+    at = (session - 2) % len(LENSES)
+    if LENSES[at][0] == "REOPEN" and not something_to_reopen(table):
+        at = (at + 1) % len(LENSES)
+    name, text = LENSES[order[at]]
+    print(f"LENS  | {name}. {text}")
+    print("THEN  | Write the list the lens makes in a scratch file in work/ (one line an item, nothing left out), "
+          "strike with `ktried WORD` what was measured, and measure the rest. A better idea you meet on the way "
+          "comes first. Only after your list is written, read the notes. When the list is done and minutes are "
+          "left, `kmenu`, `kcases` and the OPEN items of the status are where the next list comes from.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

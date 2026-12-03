@@ -1,0 +1,137 @@
+#!/usr/bin/python3
+"""kmenu: the coverage ledger of the task's language. Free: it reads files and changes nothing.
+
+The task's runtime holds the file that defines its restricted language. That file lists, in groups, every name
+a candidate may use. kmenu reads those groups from the task's own file (it holds no list of its own) and sets
+them against every file this run has put through an action. What the world offers and the record never
+exercised is where a search looks when its own ideas run out; whether a name helps is yours to find out, by
+reading what it does and measuring it once where the cost is largest.
+
+    kmenu             for every group your routines are written with: NEVER, the names no measured file held,
+                      each with the first lines of its own documentation (read from the installed package, as
+                      it stands there); then, as a reading, ONCE and KEPT (names measured or banked in one
+                      routine and not in the others)
+    kmenu GROUP       one group in full (as the task's file names it), used and unused
+    kmenu --count     one line: the counts
+
+Pass 07: a reference. Pass 05 told the player to place every name in every routine (25 to 60 placements a
+trial, most of them insertions that changed nothing). Pass 06 made NEVER a list that only shrinks, counted off
+by "one measured file that holds the name", named in the Stop gate's note and required by a reading: every
+name that states a fact to the compiler was then closed by one use that could not matter (a fact true by
+construction, a loop of one trip), and the last names stood in 11 to 19 gate notes of a trial until an
+insertion that changed nothing cleared them. Now nothing counts the names off.
+"""
+import json, os, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "world"))
+import menu  # noqa: E402
+
+run = Path(os.environ.get("KW_RUN_DIR") or os.environ.get("ASSAY_DEFAULT_RUN_DIR") or ".")
+runtime = Path(os.environ.get("KW_RUNTIME") or "/opt/runtime")
+
+
+SHOWN = 6       # routines named on one line
+
+
+def names(routines):
+    return ", ".join(routines[:SHOWN]) + (f" and {len(routines) - SHOWN} more" if len(routines) > SHOWN else "")
+
+
+def package_files():
+    """The source files of the packages the banked file imports, under the task interpreter's site-packages."""
+    python = Path(os.environ.get("KW_TASK_PYTHON") or "/opt/conda/bin/python")
+    homes = [python.parent.parent]          # the interpreter's own prefix, as named (it may be a link)
+    try:
+        homes.append(python.resolve().parents[1])
+    except (OSError, IndexError):
+        pass
+    roots = [root for home in homes for root in sorted((home / "lib").glob("python*/site-packages"))]
+    try:
+        text = (run / "best" / "candidate.py").read_text(errors="replace")
+    except OSError:
+        return {}
+    return menu.imported_places(text, roots)
+
+
+def main():
+    source = runtime / menu.LANGUAGE_FILE
+    table = menu.groups(source)
+    if not table:
+        print(f"MENU  | no groups of admitted names could be read from {source}: read that file yourself")
+        return 0
+    words, files = menu.used_words(run)
+    if "--count" in sys.argv[1:]:
+        print(json.dumps(menu.count(run, runtime)))
+        return 0
+    regime = menu.by_routine(run, runtime) or {"groups": {}}
+    verdict = menu.verdicts(run)
+    wanted = next((arg for arg in sys.argv[1:] if not arg.startswith("-")), None)
+    print(f"MENU  | the names the task's language admits ({source}), against the {files} file(s) this run has put "
+          "through an action.")
+    mine = regime["groups"]
+    places = package_files() if mine else {}
+    owed = 0
+    for name, members in table.items():
+        if wanted and wanted != name:
+            continue
+        unused = [member for member in members if member not in words]
+        if name not in mine:
+            if wanted:
+                print(f"GROUP | {name}: {len(members)} names, {len(unused)} never used: {' '.join(unused)}")
+                print(f"      | used: {' '.join(member for member in members if member in words) or 'none'}")
+            else:
+                print(f"GROUP | {name}: {len(members)} names, {len(unused)} never used. No routine of the banked file "
+                      f"is written with this group (`kmenu {name}` lists it).")
+            continue
+        part = mine[name]
+        print(f"GROUP | {name}: {len(members)} names. Routines of the banked file written with it: "
+              f"{names(part['routines'])}.")
+        never = [member for member in part["never"] if not menu.TYPE_NAME.match(member)]
+        types = [member for member in part["never"] if menu.TYPE_NAME.match(member)]
+        owed += len(never)
+        if never:
+            said = menu.describe_group(never, places, list(members)) if places else {}
+            print(f"NEVER | {len(never)} name(s) of this group that no measured file of this run held. What each is, "
+                  "in its package's own words:")
+            for member in never:
+                words_of, where = said.get(member, ("(not found in the packages the banked file imports: read it "
+                                                    "yourself)", ""))
+                print(f"      |   {member}: {words_of}" + (f"  [{where}]" if where else ""))
+        else:
+            print("NEVER | none: every name of this group (number types aside) was in some measured file.")
+        if types:
+            print(f"      | (number types never used, not counted: {' '.join(types)})")
+        once = [item for item in part["partly"] if not item["banked"]]
+        kept = [item for item in part["partly"] if item["banked"]]
+        if once or kept:
+            print("READ  | measured in one routine and not in the others (a reading, not a list to work off):")
+        for item in once[:SHOWN + 2]:
+            tried = "; ".join(f"{routine} (exp {exp}: {verdict.get(exp, 'not swept')})" for routine, exp in item["tried"])
+            print(f"ONCE  | {item['name']}: measured in {tried}. Never in: {names(item['missing'])}.")
+        for item in kept[:SHOWN + 2]:
+            tried = ", ".join(routine for routine, _ in item["tried"])
+            print(f"KEPT  | {item['name']}: in the banked file's {tried}. Not in: {names(item['missing'])}.")
+        if wanted:
+            print(f"      | used somewhere: {' '.join(member for member in members if member in words) or 'none'}")
+    if owed:
+        print(f"THEN  | A reference, not a list to empty: {owed} name(s) the language admits and no measured file "
+              "held. Nothing counts them off and no reading waits for them. Read what each one is (open the place "
+              "its line names). A name is worth a sweep where it changes what a routine computes, or what the "
+              "compiler is told about a value the routine's loops run on; a name wrapped around a value that stays "
+              "the same, or a fact stated about a value no loop uses, is not a trial of it: it costs a sweep and "
+              "can only tie. Names that state a fact to the compiler are tried together: write down what you know "
+              "about every bound, index and offset of the costliest routine's loops that the compiler cannot see "
+              "for itself, state all of it in one build of that routine, MEASURE once; if it wins, take the lines "
+              "out one at a time (each compared with the NEW banked file) and carry the one that won to the other "
+              "routines. ONCE and KEPT are for reading: a name that won in one routine and is absent from a "
+              "costlier one is a candidate.")
+    else:
+        print("THEN  | Every name of these groups was in some measured file. ONCE and KEPT are for reading: a name "
+              "that won in one routine and is absent from a costlier one is a candidate; one use that could not "
+              "matter (a fact about a value no loop uses) was not a trial of the name.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

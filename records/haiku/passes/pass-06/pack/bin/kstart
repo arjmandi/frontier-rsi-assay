@@ -1,0 +1,332 @@
+#!/usr/bin/python3
+"""kstart: where a session starts, and where a list comes from. Free: it reads the record; the one thing it
+writes is its own ledger of the readings it has handed out (in the session runner's directory).
+
+    kstart         at the start of a session: the clock, the session's number, and the reading in hand
+    kstart next    at any time: the next reading, once the one in hand has been worked
+
+A reading (a "lens") is a way of making a list: it says what to read and what to write one line about, never
+what to build.
+
+Pass 06: a reading is handed out once and stays in hand until the record shows it was worked. In pass 05
+`kstart next` handed the next one on request and the Stop gate's note ended with "run `kstart next`": the
+players ran it 18 to 31 times a trial, went through the whole rotation four to six times, gave most readings
+one to four candidates and no written list, and every reading still said "one this run has not used yet". The
+reading that paid when it was done with a written list (the largest routine line by line: +3.3, +3.9 and
++0.9 ms in three sessions) was spent in 36 seconds to two minutes in the sessions before those. So each
+reading now carries what the record must show before the next is handed (`worked`), `kstart next` says what is
+still missing, and a reading that was held long enough is passed over so that none can block the run. The
+deck is shorter and its third reading is new: every reading of pass 05 made a list of few-line candidates,
+and after the first hour no trial swept a candidate above line level that came from its own design.
+"""
+import json, os, sys, time
+from pathlib import Path
+
+run = Path(os.environ.get("KW_RUN_DIR") or os.environ.get("ASSAY_DEFAULT_RUN_DIR") or ".")
+SHORT_MINUTES = 12.0
+LIST_LINES = 6          # a written list has at least this many lines
+LIST_SWEEPS = 3         # and a reading that makes a list is worked when this many of its candidates were swept
+NAMES_AT_ONCE = 8       # the names never tried: this many measured since the hand-out, or none left
+LARGE = 15              # changed lines against the nearest file already swept: a construction (the world's LARGE_EDIT)
+REBUILD = 8             # a second build of something the record closed changes at least this many lines
+GRID_PROBES = 2         # a grid is run twice
+PASS_SWEEPS = 12        # a reading held through this many new candidates,
+PASS_MINUTES = 20.0     # or this long, is passed over: no reading blocks the run
+
+LENSES = [
+    ("LINE BY LINE",
+     "Read the most expensive routine of best/candidate.py one line at a time. Which routine that is, a part "
+     "taken out says (`ktried taken` lists them). If no routine of the banked file has been taken out since it "
+     "was banked, take each out once now (a copy in which that routine does almost nothing: it fails the check "
+     "and still reports `last.cut_ms`), and all of them at once for the floor: seconds each. Then, in a file in "
+     "work/, one line for EVERY line of that routine's loops and for everything it does once per call, each "
+     "marked: needed here; could run once, outside the loop; could run on fewer elements; could be a cheaper "
+     "operation that gives the same numbers within the task's tolerance; guards against an input the statement "
+     "rules out (read the statement's promises about the inputs again: work that defends against what cannot "
+     "happen is not needed); not needed at all. Every line not marked 'needed here' is a candidate. Look each "
+     "up with `ktried WORD`, then measure the ones the record does not hold, the innermost loop's first, one "
+     "change per sweep. A reading done in the head finds nothing: the written file is the reading."),
+    ("THE NAMES NEVER TRIED",
+     "Run `kmenu`. Under NEVER it lists the names the task's language admits that no measured file of this run "
+     "held, each with the first lines of its own documentation and the place it is defined. It is a short list "
+     "and it only shrinks: one sweep a name. For each: open the place and read what the name takes and what it "
+     "tells the compiler or computes; put it into the routine your cuts show as the most expensive, where it "
+     "changes what the routine computes or what the compiler is told about it; MEASURE. What you expect of a "
+     "name is not a filter here: what such a name is worth cannot be read from the source. An insertion that "
+     "changes nothing (a name wrapped around a value that stays the same) is not a trial and is not swept. "
+     "When a name wins: take its lines out one at a time, each compared with the NEW banked file (a tie then "
+     "means that line was not what won), and carry the line that won to the other routines."),
+    ("ANOTHER WAY TO DO THE LARGEST PART",
+     "Small edits of a design that has stopped moving are ties. The next gain of any size is a change of how "
+     "the work is done, and it starts from the account. (a) If no routine of the banked file has been taken "
+     "out since it was banked, take each out once now (`last.cut_ms`), and all of them for the floor. (b) For "
+     "the routine with the largest cut, write in a file in work/ at least three different answers to 'how could "
+     "this part do less work', one line each, with the share of its cut each could save. Ask: what does it "
+     "compute that another routine of the file also computes, and could one keep it for the other? What do the "
+     "statement and the tool that makes the inputs (read both again, now) promise about the inputs that this "
+     "routine does not use: structure in an input that makes part of the work unnecessary, sizes that never "
+     "occur? What does it do element by element, piece by piece or call by call that the result needs only at "
+     "a coarser grain, or once? What does it read or write more often, or in a wider form, than the tolerance "
+     "asks? (c) Build the answer with the largest share as a new version of that routine: a rewrite of fifteen "
+     "lines or more, not an edit of one line. MEASURE it. It is a first build with settings it inherited: if "
+     "it loses by little, its second build changes what the loss pointed at; if it loses by much, take ITS "
+     "largest part out before you drop it. (d) Then the next answer. The price of such a build is in the "
+     "status (how long your larger candidates took here): minutes, and a build that fails leaves the banked "
+     "best where it is."),
+    ("REOPEN",
+     "Run `\"$ASSAY\" status` and read OPEN, then `ktried` with no word and read the reasons. Mark every idea "
+     "that was closed by (a) one sweep of one build, above all a construction that lost by little; (b) a build "
+     "that changed two things at once; (c) a build that inherited settings chosen for another construction; "
+     "(d) a probe on one shape; (e) an expectation or an argument with no sweep at all; or (f) a rule about the "
+     "tools that was read and never tried ('the language cannot do X': buy the smallest file that would show "
+     "it can). Take the two whose loss was smallest or never measured. A second build is a different build: it "
+     "changes the thing the first one's loss pointed at (find that with a PROBE of the changed part beside the "
+     "banked one, or by taking the part out). The same build again closes nothing."),
+    ("SETTINGS, BY A GRID",
+     "Settings come last, and by a grid, not by one sweep a value. For the largest routine write one PROBE "
+     "that times a grid over two of its settings at once (every pair of values) on three shapes of different "
+     "size from `kcases`, and run it twice: the difference between the two runs is the grid's own noise. "
+     "MEASURE a cell only when it beats the banked settings by more than that noise on at least two of the "
+     "shapes. A value `ktried` already shows on a file of the same structure is not swept again. Where the "
+     "best cell differs with a property of the input, let the file choose by that property."),
+]
+AGAIN = ("LINE BY LINE", "ANOTHER WAY TO DO THE LARGEST PART", "REOPEN")   # the readings a changed file is read with again
+
+
+def minutes_left():
+    try:
+        end = float(os.environ["DEADLINE_EPOCH"]) - float(os.environ.get("KW_RESERVE_SECONDS", "150"))
+    except (KeyError, ValueError):
+        return None
+    return max(0.0, end - time.time()) / 60.0
+
+
+def ended_sessions():
+    place = os.environ.get("KW_SESSIONS_DIR")
+    if not place:
+        return 0
+    try:
+        value = json.loads((Path(place) / "sessions.json").read_text())
+    except (OSError, ValueError):
+        return 0
+    return len(value) if isinstance(value, list) else 0
+
+
+def rows():
+    """runs.tsv as a list of dictionaries (empty when it cannot be read)."""
+    try:
+        lines = (run / "runs.tsv").read_text().splitlines()
+    except OSError:
+        return []
+    if not lines:
+        return []
+    head = lines[0].split("\t")
+    return [dict(zip(head, line.split("\t"))) for line in lines[1:]]
+
+
+def own_design_banked(table):
+    """Whether an implementation of the player's own is banked: some full sweep after the first banking raised the
+    best (runs.tsv, column `rank`), and the banked file has at least thirty lines of code."""
+    if not table:
+        return True
+    raised = any(row.get("rank") == "best" for row in table)
+    try:
+        code = [line for line in (run / "best" / "candidate.py").read_text(errors="replace").splitlines()
+                if line.strip() and not line.strip().startswith("#")]
+    except OSError:
+        return raised
+    return raised and len(code) >= 30
+
+
+def something_to_reopen(table):
+    """Whether the record holds a candidate that was swept and not banked: without one there is nothing to reopen."""
+    return sum(1 for row in table if row.get("rank") in ("slower", "tie") and not row.get("same_as")) >= 3
+
+
+def ledger_path():
+    place = os.environ.get("KW_SESSIONS_DIR")
+    return (Path(place) if place else run) / "lenses.json"
+
+
+def handed():
+    """The readings handed out so far: a list of records {name, session, rows, at, open, round}."""
+    try:
+        value = json.loads(ledger_path().read_text())
+    except (OSError, ValueError):
+        return []
+    return [item for item in value if isinstance(item, dict) and item.get("name")] if isinstance(value, list) else []
+
+
+def names_open():
+    """How many names `kmenu` lists under NEVER now (world/menu.py), or None when it cannot be read."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "world"))
+        import menu
+        runtime = Path(os.environ.get("KW_RUNTIME") or "/opt/runtime")
+        return len(menu.open_names(menu.by_routine(run, runtime)))
+    except Exception:
+        return None
+
+
+def number(row, key):
+    try:
+        return float(row.get(key) or 0)
+    except ValueError:
+        return 0.0
+
+
+def written_since(moment):
+    """The longest file of the player's own in work/ that was written after the hand-out: its number of lines.
+    Candidate files and probe scripts are not lists."""
+    most = 0
+    try:
+        places = [place for place in (run / "work").iterdir() if place.is_file()]
+    except OSError:
+        return 0
+    for place in places:
+        if place.suffix == ".py" or place.suffix == ".json":
+            continue
+        try:
+            if place.stat().st_mtime >= moment:
+                most = max(most, sum(1 for line in place.read_text(errors="replace").splitlines() if line.strip()))
+        except OSError:
+            continue
+    return most
+
+
+def worked(record, table):
+    """Whether the record shows the reading in hand was worked, and if not, what is still missing (one sentence).
+    Every test is a count over runs.tsv and the files of work/ since the hand-out."""
+    since = table[int(record.get("rows") or 0):]
+    fresh = [row for row in since if row.get("rank") in ("best", "tie", "slower", "unconfirmed") and not row.get("same_as")]
+    raised = any(row.get("rank") == "best" for row in since)
+    cuts = [row for row in since if row.get("action") == "MEASURE" and str(row.get("cases") or "").startswith("all")
+            and row.get("raw_ms")]
+    name = record["name"]
+    held_min = (time.time() - float(record.get("at") or time.time())) / 60.0
+    if len(fresh) >= PASS_SWEEPS or held_min >= PASS_MINUTES:
+        return True, f"held through {len(fresh)} candidates and {held_min:.0f} min"
+    lines = written_since(float(record.get("at") or 0))
+    if name == "LINE BY LINE":
+        if lines < LIST_LINES:
+            return False, (f"no written list yet: a file in work/ with one line for every line of the costliest "
+                           f"routine's loops (the newest file there holds {lines} line(s))")
+        if len(fresh) < LIST_SWEEPS and not raised:
+            return False, f"{len(fresh)} candidate(s) of that list swept so far; measure every line not marked 'needed here'"
+        return True, "list written and measured"
+    if name == "THE NAMES NEVER TRIED":
+        left, start = names_open(), record.get("open")
+        if left is None or left == 0:
+            return True, "no name is left under NEVER"
+        if isinstance(start, int) and start - left >= min(NAMES_AT_ONCE, start):
+            return True, f"{start - left} names measured"
+        return False, f"`kmenu` still lists {left} name(s) under NEVER: one sweep each, in the costliest routine"
+    if name == "ANOTHER WAY TO DO THE LARGEST PART":
+        large = [row for row in fresh if number(row, "novel") >= LARGE]
+        if lines < 3:
+            return False, "no written answers yet: a file in work/ with three ways the costliest routine could do less work"
+        if not large:
+            return False, (f"no build of {LARGE} changed lines or more has been swept since this reading was handed "
+                           f"({len(fresh)} smaller candidate(s) were): build the answer with the largest share")
+        return True, "a different build of the largest part was swept"
+    if name == "REOPEN":
+        if not any(number(row, "novel") >= REBUILD or number(row, "edit") >= LARGE for row in fresh):
+            return False, f"no second build of {REBUILD} changed lines or more has been swept since this reading was handed"
+        return True, "a second build was swept"
+    if name == "SETTINGS, BY A GRID":
+        probes = [row for row in since if row.get("action") == "PROBE" and row.get("status") == "passed"]
+        if len(probes) < GRID_PROBES:
+            return False, f"{len(probes)} grid PROBE(s) so far: the grid is run twice before any cell is swept"
+        return True, "the grid was run twice"
+    return True, ""
+
+
+def choose(record_list, table):
+    """The next reading: the first of the deck not yet handed; after a full round, the readings a changed file
+    is read with again, in turn."""
+    names = [name for name, _ in LENSES]
+    used = [item["name"] for item in record_list]
+    for name in names:
+        if name not in used and (name != "REOPEN" or something_to_reopen(table)):
+            return name, 1
+    turns = [name for name in used if name in AGAIN]
+    counts = {name: turns.count(name) for name in AGAIN if name != "REOPEN" or something_to_reopen(table)}
+    name = min(counts, key=lambda key: (counts[key], AGAIN.index(key)))
+    return name, counts[name] + 1
+
+
+def show(record, table, fresh_handout, verdict=None):
+    name = record["name"]
+    text = dict(LENSES)[name]
+    turn = int(record.get("round") or 1)
+    label = name if turn == 1 else f"{name}, again (reading {turn} of it: the banked file has changed since the last)"
+    if fresh_handout:
+        print(f"LENS  | {label}. {text}")
+    else:
+        done, why = verdict if verdict else worked(record, table)
+        state = "worked" if done else "IN HAND, NOT DONE"
+        print(f"LENS  | {label} ({state}: {why}). {text}")
+    print("THEN  | The list this reading makes is a file in work/, one line an item, nothing left out because you "
+          "expect little of it; strike with `ktried WORD` what the record already holds and measure the rest. A "
+          "better idea you meet on the way comes first. `kstart next` hands the next reading when the record shows "
+          "this one was worked: it says what is missing until then.")
+
+
+def main():
+    left = minutes_left()
+    session = ended_sessions() + 1
+    advance = "next" in sys.argv[1:]
+    clock = "no deadline is set" if left is None else f"{left:.1f} min left in which a run may start"
+    print(f"START | session {session} of this run | {clock}")
+    table = rows()
+    if left is not None and left < SHORT_MINUTES:
+        print("LENS  | THE LAST MINUTES. Under twelve minutes are left, and in the last four no fresh session is "
+              "started: what the clock still holds is bought in this session or not at all. Do not read the brief "
+              "or the manual again and do not start a reading. Run `\"$ASSAY\" status`. (1) A candidate of this "
+              "run that tied with a gain above zero and was swept once: sweep that same file again (a file's time "
+              "is the mean of its sweeps, so a second sweep narrows its band; `ktried` shows the ties with their "
+              "gains). (2) Else the first line of the notes' Plan that carries no exp number, whatever was "
+              "expected of it. A sweep takes seconds: while the status says the clock holds one, there is time for "
+              "one, and the turn does not end before the clock does.")
+        return 0
+    if not own_design_banked(table):
+        if session == 1 and not advance:
+            print("LENS  | none: this is the first session. Work as BRIEF.md says. When an implementation of your "
+                  "own is banked, `kstart next` hands you the first reading.")
+            return 0
+        print("LENS  | none yet. The banked file is still a short one, calls into library routines: no routines of "
+              "this run's own for the forward and the backward have been banked. Do not study it. Write the design you would write for this task into work/candidate.py now and "
+              "MEASURE it; an estimate that it does not fit the minutes left is the least reliable number you have, "
+              "and a failed build leaves the banked best where it is. If an earlier session left a version of its own "
+              "in work/ or exp/ that lost, that is your start: read its most expensive loop line by line for work "
+              "that is not needed there, before any setting.")
+        return 0
+    record_list = handed()
+    current = record_list[-1] if record_list else None
+    if current is None and session == 1 and not advance:
+        print("LENS  | none yet: this is the first session. Work as BRIEF.md says; `kstart next` hands you the first "
+              "reading (the costliest routine, line by line) as soon as your own implementation is banked.")
+        return 0
+    verdict = worked(current, table) if current else (True, "")
+    if current is not None and not verdict[0]:
+        # The reading in hand has not been worked: it stays, for this session and for a fresh one.
+        show(current, table, False, verdict)
+        return 0
+    if current is not None and not advance and current.get("session") == session:
+        show(current, table, False, verdict)
+        print("NEXT  | this reading is worked: `kstart next` hands the next one.")
+        return 0
+    name, turn = choose(record_list, table)
+    record = {"name": name, "session": session, "rows": len(table), "at": time.time(), "round": turn,
+              "open": names_open() if name == "THE NAMES NEVER TRIED" else None}
+    record_list.append(record)
+    try:
+        ledger_path().write_text(json.dumps(record_list))
+    except OSError:
+        pass
+    show(record, table, True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

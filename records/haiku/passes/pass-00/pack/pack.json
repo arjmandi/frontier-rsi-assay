@@ -1,0 +1,14 @@
+{
+  "pack": 1,
+  "name": "kernel-bench",
+  "summary": "A FrontierRSI GPU-kernel task as a world: the player edits one file, two paid actions hand it to the task's own development tool, and the harness keeps the best valid submission at the graded path until the clock ends.",
+  "adapter": "world/adapter.py:factory",
+  "registry": "world/registry.json",
+  "world_id": {"is": "the task name", "default": "kernel-causal-attention",
+               "values": ["kernel-causal-attention", "kernel-masked-attention"]},
+  "deny": ["develop[.]py", "practice_driver", "sweep_worker", "check_sweep", "/app/submission", "kernel_world",
+           "(import|from)\\s+(restricted|kernel_ops|practice_\\w+|sweep_\\w+|graph_checks)\\b"],
+  "card": {"code": "M-E-C-0", "family": "Optimize", "fit": "yes", "clock": "m"},
+  "player": {"note": "The file you write is work/candidate.py in your run directory. CHECK and MEASURE hand it to the task's tool; the banked best, not your working file, is what is graded when the clock ends."},
+  "win": "none: the world has no WIN. The run ends at the clock, and the banked best is graded."
+}

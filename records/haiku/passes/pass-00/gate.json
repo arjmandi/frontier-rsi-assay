@@ -1,0 +1,97 @@
+{
+ "arm": "haiku",
+ "pass": "pass-00",
+ "ok": true,
+ "problems": [],
+ "override": "",
+ "smokes": [
+  {
+   "task": "gpu-kernels/kernel-causal-attention",
+   "flags": [
+    "model_mismatch:['None']",
+    "rate_limit_mentions:3"
+   ],
+   "assay": {
+    "journals": 1,
+    "paid_actions": 1,
+    "predicted": 1,
+    "held": 0,
+    "ungated": 0
+   }
+  },
+  {
+   "task": "gpu-kernels/kernel-causal-attention",
+   "flags": [
+    "rate_limit_mentions:18"
+   ],
+   "assay": {
+    "journals": 1,
+    "paid_actions": 24,
+    "predicted": 24,
+    "held": 17,
+    "ungated": 0
+   }
+  },
+  {
+   "task": "gpu-kernels/kernel-masked-attention",
+   "flags": [
+    "rate_limit_mentions:18"
+   ],
+   "assay": {
+    "journals": 1,
+    "paid_actions": 11,
+    "predicted": 11,
+    "held": 9,
+    "ungated": 0
+   }
+  },
+  {
+   "task": "gpu-kernels/kernel-masked-attention",
+   "flags": [
+    "rate_limit_mentions:15"
+   ],
+   "assay": {
+    "journals": 1,
+    "paid_actions": 5,
+    "predicted": 5,
+    "held": 5,
+    "ungated": 0
+   }
+  }
+ ],
+ "ledger": {
+  "entries": 29,
+  "by_level": {
+   "1": {
+    "implemented": 1,
+    "no_change": 0,
+    "out_of_scope": 0,
+    "rejected": 1
+   },
+   "2": {
+    "implemented": 2,
+    "no_change": 0,
+    "out_of_scope": 0,
+    "rejected": 2
+   },
+   "3": {
+    "implemented": 12,
+    "no_change": 0,
+    "out_of_scope": 0,
+    "rejected": 6
+   },
+   "4": {
+    "implemented": 1,
+    "no_change": 1,
+    "out_of_scope": 0,
+    "rejected": 1
+   },
+   "5": {
+    "implemented": 0,
+    "no_change": 0,
+    "out_of_scope": 2,
+    "rejected": 0
+   }
+  }
+ }
+}

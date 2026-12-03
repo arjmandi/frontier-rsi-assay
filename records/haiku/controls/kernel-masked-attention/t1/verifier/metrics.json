@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "timing_protocol": "resident-whole-sweep-cuda-graph-v3",
+  "aggregation": "median_full_sweep_ms",
+  "suite_metric_ms": 92.8150405883789,
+  "suite_limit_ms": 154.1,
+  "relative_latency_excess": 0.0,
+  "partial_credit_band": 0.1,
+  "reward": 1.0,
+  "seed_times_ms": [
+    92.91222381591797,
+    92.8150405883789,
+    92.7852783203125,
+    92.82598114013672,
+    92.78009796142578
+  ],
+  "variation": {
+    "minimum_ms": 92.78009796142578,
+    "maximum_ms": 92.91222381591797,
+    "mean_ms": 92.82372436523437,
+    "population_stddev_ms": 0.0475268666422237,
+    "range_ms": 0.1321258544921875,
+    "range_over_min_percent": 0.14240753932715192,
+    "coefficient_of_variation_percent": 0.051201206337314474
+  },
+  "clock_policy": "provider_default_unlocked"
+}

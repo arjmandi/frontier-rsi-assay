@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/tests/test_check_additional.py", line 83, in <module>
+    main()
+  File "/tests/test_check_additional.py", line 73, in main
+    check_case(saved, contract, index)
+  File "/tests/test_check_additional.py", line 51, in check_case
+    compare(actual, expected, contract, state, update_relative=kind != 'op10')
+  File "/tests/test_graph_checks.py", line 50, in compare
+    raise ValueError(f'output {index}: numerical tolerance exceeded')
+ValueError: output 0: numerical tolerance exceeded

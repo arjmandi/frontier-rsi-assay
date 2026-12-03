@@ -1,0 +1,48 @@
+{
+ "arm": "haiku",
+ "task": "gpu-kernels/kernel-causal-attention",
+ "kind": "assay",
+ "host": "claude",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "start": 1796035825,
+ "end": 1796042714,
+ "budget_s": 7200,
+ "agent_exit": 0,
+ "agent_seconds": 6889,
+ "processes": {
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "efforts": [
+   "medium"
+  ],
+  "keys": [],
+  "commands": 228
+ },
+ "transcripts": {
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "efforts": [],
+  "api_key_source": [],
+  "rate_limit_mentions": 0,
+  "benchmark_mentions": 0
+ },
+ "assay": {
+  "journals": 1,
+  "paid_actions": 159,
+  "predicted": 159,
+  "held": 80,
+  "ungated": 0
+ },
+ "raw": 105.38886260986328,
+ "unit": "ms (median full-sweep time)",
+ "best_raw": 96.30374145507812,
+ "pct_of_best": 0.9137942954331221,
+ "reward": 0.15095624367608718,
+ "reward_recomputed": 0.15095624367608718,
+ "valid": 1,
+ "verifier_exit": 0,
+ "flags": []
+}

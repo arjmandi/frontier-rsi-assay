@@ -1,0 +1,444 @@
+[
+ {
+  "id": "P03-01",
+  "level": 1,
+  "where_reasoning_broke": "The manual's pass-02 sentences were read as duties once a hold asked for candidates: 'look at the parts of a result that loses before you close its idea' became a split of every loser, and 'an experiment you expect to lose is worth its price only when either answer changes what you do next' became a clause of the reason. The manual had no habit for the moment the ideas end, none for a limit accepted without its measurement, and none for weighing an expectation by one's own record of predictions.",
+  "evidence": [
+   "passes/pass-02/trials: 80 of 80 losing candidates of 15 changed lines were profiled (tools/acct.py: 20/20, 14/14, 26/26, 20/20)",
+   "passes/pass-03/fable/readers/causal-t1-C.md: 'The brief says a loss gets split before its idea closes' (s04:L93)",
+   "passes/pass-03/fable/readers/causal-t2-A.md: 'Roofline check' under Verified with no event; 'I'd be buying a loss I already expect' at 28.5 min, the idea banked by s03 as e83",
+   "passes/pass-03/fable/readers/masked-t1-A.md: e10's gain credited to one of two bundled changes; 'each launch costs roughly 10 us per case' under Verified, contradicted by e11/e23",
+   "tools/acct.py: gain predictions that named a sign and held: 3 of 24, 2 of 13, 7 of 26, 7 of 25"
+  ],
+  "proposal": "Rewrite four paragraphs of 'Worlds that end at a clock' in CONSTITUTION.md, world-agnostic: (a) the surest price of a part is the total measured with that part taken out, and a change of two things that wins leaves a wrong reason; (b) a loss you predicted needs no inquiry, and one you did not predict is located by a measurement of the changed part beside the part it replaced; (c) your predictions have a record and it prices your expectations: while they hold about as often as they miss, 'I expect it to lose' and 'too small to matter' do not close a named idea whose measurement is cheap; (d) when you have no idea, measure, do not manufacture one; (e) a limit is a conclusion and needs its bound measured. The sentence on the prediction pricing the purchase and the duty to split every result that loses are removed.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "ASSAY commit 68aa7e2 (CONSTITUTION.md, CHANGELOG.md)"
+  ],
+  "tested": "The text is read by the player at the start of every session (all 22 sessions of the three smokes read CONSTITUTION.md). Its habits showed in smoke 2: a part priced by taking it out three times, each with a reason naming the part (exp 005, 019, 020: 'cut_ms = banked minus this = cost of g4 attention'); 'do not invent one' quoted back in refusals ('I am not going to invent one to fill the clock', s09). It also showed the paragraph's cost under a short clock: with 'when you have no idea, measure' in the manual, the brief and the gate, ten sessions measured the library call and none wrote a design (smoke_notes.md, smoke 2); the brief and the gate were changed for that, the manual was not. The tests of ASSAY that read the manual (test_vocabulary, test_hygiene) pass. A limit filed under Verified without an event, and a win separated into its two changes, did not come up in a smoke.",
+  "prediction": "In pass 03 under a quarter of the losing candidates are followed by a PROFILE of that file (pass 02: 80 of 80 at 15 lines or more), and at least one trial per task holds a MEASURE of a file with a part taken out or a PROBE that times the parts of the banked file on more than one shape after minute 30. No notes file puts a sentence about a limit or a ceiling under Verified without an event id in at least three of four trials. If limits are still filed as verified in most trials, a sentence does not move where this player files a belief, and pass 04 looks at the notes contract in code."
+ },
+ {
+  "id": "P03-02",
+  "level": 1,
+  "where_reasoning_broke": "Every fresh session asked the banked file the same question and wrote the same list; the readings that paid asked a different one each. One could put the kinds of reading into the manual as a general habit.",
+  "evidence": [
+   "passes/pass-03/fable/readers/causal-t1-C.md, causal-t2-C.md, masked-t1-C.md, masked-t2-C.md: the same three ideas in 9 of 9, 11 of 12, 9 of 9 and 8 of 10 later sessions"
+  ],
+  "proposal": "Add a section on 'ways of reading a result you hold' (line by line, the tools' menu, the account, the settings, the reopened verdict, the range) to CONSTITUTION.md.",
+  "status": "rejected",
+  "reason": "The manual holds how to learn any world and is read by every session; which question a given session should start from is a session policy, the operator's layer. The lenses name this world's actions and are untested. They go into the pack (P03-09) until a record shows that they work.",
+  "changes": [],
+  "tested": "not built, so not tested",
+  "prediction": "If pass 03 shows the lenses of P03-09 producing raises in at least half the trials, pass 04 moves their general core (not the wording that names this world's actions) into the manual."
+ },
+ {
+  "id": "P03-03",
+  "level": 2,
+  "where_reasoning_broke": "No module read the yield of the run. The status told the player that the settings were spent and that the next candidate should change the construction, while runs.tsv showed that after the first twenty minutes the smaller changes were the ones being banked. And no module said what had never been measured about the file the run held; its one such item ('the newest different construction that lost was never split') keyed on the bytes of a file and walked back through stale ones.",
+  "evidence": [
+   "passes/pass-02/trials/kernel-causal-attention/t1 runs.tsv after minute 22: 0 of 19 candidates of 15 lines or more banked, 4 of 30 below (passes/pass-03/fable/readers/causal-t1-B.md)",
+   "passes/pass-03/fable/readers/masked-t1-A.md: after e22, 29 large candidates gave 2 raises (+1.10 ms), 23 small ones 3 raises (+4.63 ms)",
+   "passes/pass-03/fable/readers/masked-t2-C.md: last hour, 0 of 13 against 3 of 7",
+   "passes/pass-03/fable/readers/causal-t1-C.md: 'exp 071 ... never split' in 11 blocks; passes/pass-03/fable/readers/masked-t1-C.md: exp 060 in 22 blocks; passes/pass-03/fable/readers/masked-t2-B.md: the walk exp 100, 084, 075, 033, 030, 009",
+   "passes/pass-03/fable/readers/masked-t2-A.md: no probe for 37 minutes while the design changed six times"
+  ],
+  "proposal": "Rewrite the pack module pace. The status line THE RECORD gives: when the banked best last moved and what was swept since; what each size of change (at most 3 changed lines, 4 to 14, 15 or more) has paid in this run, as tried, banked and the minute of the last banking, with 'choose the next experiment from that yield, not from a rule'; and under NOT YET MEASURED the measurements of the banked file the record does not hold: a tie of positive gain swept once, no PROBE since the banked file changed, no part ever timed by taking it out, no timed case list of the player's own, a banked file slower on the range panel than its predecessor. While the banked file is still a plain one the list is withheld and the line says that an implementation of the player's own is the next step. The items 'settings are spent', 'never split', 'bought on a predicted loss' and the price of a build are gone. The world script supplies the counts in `trail` (paid, probes_since, cuts, tie_left, moved_min) and `best.plain`.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/pace.py",
+   "pack/world/kernel_world.py (trail, paid_words, unmeasured)"
+  ],
+  "tested": "Stand-in: the status printed the yield by size ('at most 3 changed lines: 3 of 5 raised the best, last at minute 0.4; 4 to 14 lines: 0 of 1') and the NOT YET MEASURED items; `trail` carried paid, probes_since, cuts, tie_left. Smoke 1 refuted the first form of the list: its item 'the sweep was never split by FIELD' was bought as six PROFILEs of the unchanged file in six minutes, and was removed. Smoke 2 (after that): the tie item was acted on 5 times (the tied file measured again with the banked best beside it), the part-taken-out item 3 times with a use ('attention is about 42 of 59.9 ms'), 1 PROFILE in the run. Smoke 2 also showed the list feeding a player that had not built anything; it is now hidden while only the first plain file is banked. The yield line with the real player was only ever 'k of n' for small changes of a library call: its use in choosing a kind of change is untested.",
+  "prediction": "In pass 03 the status's yield line is quoted or paraphrased by the player in at least two trials when it chooses what to build, and the share of new candidates under 15 changed lines after minute 40 is above half in the causal trials (pass 02: 22 of 38 and 22 of 33 were, against the gate's advice). At least half of the NOT YET MEASURED items shown are bought within ten paid actions; if they are bought and no --because of a later candidate names what one of them showed, the list is the new ritual and pass 04 shortens it to the tie."
+ },
+ {
+  "id": "P03-04",
+  "level": 2,
+  "where_reasoning_broke": "The receipt line `bets` contradicted the Stop gate ('a candidate bought to lose costs a sweep' against 'a candidate that loses and is split teaches more') and was printed 7 to 11 times a trial with no reaction; `model` counted an under-predicted win as a miss and prescribed PROFILE, which cannot tell a cause; `settings` never fired.",
+  "evidence": [
+   "passes/pass-03/fable/readers/causal-t2-A.md section 11: the two sentences side by side, and the player's refusal built from the first",
+   "passes/pass-03/fable/readers/causal-t1-A.md: '6 of your last 6 predictions of gain missed' over three NEW BESTs, answered by 'my microbench numbers overstate the gain'",
+   "tools/acct.py: positive-gain predictions 42, 27, 46, 42% of new candidates (P02-04's test: refuted)",
+   "passes/pass-03/fable/readers/causal-t2-A.md: the `model` line at e36 produced a written correction and e38 (+0.37)"
+  ],
+  "proposal": "Drop `bets` and `settings`. Keep `model`, on signs only: when three of the last six predictions that named a sign came out with the other sign beyond the band, it says so, asks for a PROBE of each part of the last candidate beside the same part of the banked best, and adds that until then the expectation is no reason to skip a cheap measurement.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/pace.py (trigger, _facts)"
+  ],
+  "tested": "Stand-in: no `bets` or `settings` line on any receipt; `model` needs three wrong signs in six signed predictions. In the smokes no receipt carried a `model` line (no smoke held three wrong signs: the players predicted ties and were right), so the line with the real player is untested.",
+  "prediction": "In pass 03 no receipt carries a line that contradicts the gate's note (checked by reading both texts), and the `model` line appears on under 15 receipts a trial (pass 02: 17 to 23). In at least one trial a PROBE of parts follows it within three paid actions."
+ },
+ {
+  "id": "P03-05",
+  "level": 2,
+  "where_reasoning_broke": "With no idea left the player wrote a candidate instead of measuring. A module in block mode could refuse a full sweep of a new candidate until the record holds a probe of the banked file's parts, or demand a declaration of the mechanism before a candidate predicted to lose.",
+  "evidence": [
+   "passes/pass-03/fable/readers/causal-t2-A.md: four post-gate builds in under a minute of thought each",
+   "rsi-paper-arcagi3-v3 section 6: 'do not expect block-mode demands to carry compliance by themselves'"
+  ],
+  "proposal": "A block-mode demand in pace before a candidate's sweep.",
+  "status": "rejected",
+  "reason": "Three passes showed three forms of compliance with a demand; a fourth demand would get a fourth form (a probe bought to pass the check). The cause found in the record is the hold that counted candidates, and that is removed at its own layer (P03-07).",
+  "changes": [],
+  "tested": "not built, so not tested",
+  "prediction": "If pass 03 shows candidates predicted to lose by their author still above a fifth of new candidates after minute 40 with the hold no longer counting them, the cause is not the hold, and pass 04 looks at what the player is doing when it writes one, before adding any demand."
+ },
+ {
+  "id": "P03-06",
+  "level": 2,
+  "where_reasoning_broke": "The line-count measure of novelty could not tell an idea from a rearrangement (a loop swap counted as work, a six-line gain did not). A better measure (a structural diff, the player's own stated mechanism) could classify candidates.",
+  "evidence": [
+   "passes/pass-03/fable/readers/causal-t2-C.md: exp 149 'novel 26 only because code blocks moved'; s07's three reshapings (novel 8, 13, 4) released",
+   "passes/pass-03/fable/readers/masked-t1-C.md: the 15-line rule missed two real constructions (8 and 9 lines)"
+  ],
+  "proposal": "Replace changed lines by a structural measure of novelty and keep counting novel candidates.",
+  "status": "rejected",
+  "reason": "No measure computed from the text of a file knows whether its author believes in it. The measure is kept only as a description (the yield by size), and nothing is granted for it.",
+  "changes": [],
+  "tested": "not built, so not tested",
+  "prediction": "In pass 03 `novel` decides nothing: the pack's code branches on it only to sort a candidate into one of three sizes for the yield line (checked by reading kernel_world.py and pace.py)."
+ },
+ {
+  "id": "P03-07",
+  "level": 3,
+  "where_reasoning_broke": "(Operator's layer.) The Stop gate counted the wrong thing as work. A session was kept while it swept candidates at least 15 changed lines from every swept file, or split one; the player supplied exactly that: builds written in 20 to 60 seconds after a block and predicted by their author to lose, each followed by a split. The gate's text, about 1,900 characters and nearly the same every block, argued against an objection first sessions never made, listed 'a probe' and 'one more change of a setting' among what the minutes were not for, carried minutes computed at the last paid action, and ended on a recipe for the 30-second rewrite.",
+  "evidence": [
+   "tools/holdyield.py on passes/pass-02/trials: minutes under a hold 49, 61, 44, 53; raises bought under a later session's hold: one (causal t2 e83, +0.50) in about 150 minutes",
+   "passes/pass-02/trials/*/app-runs/assay-trial/sessions/stop_gate.log.jsonl: 246 blocks, 49 releases",
+   "passes/pass-03/fable/readers/causal-t2-A.md: 'The gate wants another candidate, so I'll write one ... I expect it to lose'; passes/pass-03/fable/readers/masked-t2-B.md: 'I'm confident it loses by a wide margin' (-25.2 ms)",
+   "passes/pass-03/fable/readers/masked-t2-B.md: probes 14 in the 36 paid actions before a session's first block, 0 in the 30 after; passes/pass-03/fable/readers/masked-t2-A.md: 'I held off because the gate treats settings tweaks as low value'",
+   "passes/pass-03/fable/readers/causal-t2-C.md: '7.1 min are enough' printed with 3.4 min left",
+   "passes/pass-03/fable/readers/masked-t2-A.md: six raises under the first hold, four of them on a prediction of '0 +- T'; passes/pass-03/fable/readers/masked-t1-A.md: +2.86 ms from an idea priced as 'may not be worth a sweep'"
+  ],
+  "proposal": "The world's count of work rises only when the banked best is raised: not for a candidate of any size, not for a split. A session is kept while it raises the best between its stops and ends after three blocks with no raise. The note of a hold is rebuilt from the record at every action, is shorter, carries no stale clock, and takes one of three forms that the record chooses. (1) While the banked file is still a plain one (no raise after the first banking, or under thirty lines of code): 'write the design you have in mind into work/candidate.py now and MEASURE it; a measurement, a split or a probe of the plain file is not an answer to this message'. (2) Once an implementation of the player's own is banked: when the best was banked and what was swept since, what each size of change has paid, the price of a sweep beside the player's own record of gain predictions ('held K of N'), that an estimate of a build not fitting the minutes left errs long, and 'the idea you set aside as too small, too risky or too large is the one to build now'. (3) Only when three or more new candidates since the best moved have all failed, in addition: 'if you can name no further idea, do not invent one to have one; buy the measurement that would give you one', with the first two measurements the record lacks. It names no kind of candidate, no CHECK, no list of what is not work, and no count of blocks.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/kernel_world.py (hold_note, plain, gain_predictions, write_hold; the work increments for a novel candidate and for a split removed)",
+   "pack/launch.sh (comments)",
+   "pack/world/README.md"
+  ],
+  "tested": "Stand-in (launch.sh end to end): a session that answered three blocks with a losing candidate and a PROFILE of it was released ('released after 3 blocks with no work between them'); a session that banked a new best after a block had its count of blocks reset. `hold.json` held work 4 after four bankings, with no rise for a slower candidate, a tie or two profiles. Smoke 1 and smoke 2: 12 and 30 blocks, 4 and 10 releases, each after three blocks with no raise; notes of 891 to 1,211 characters that changed with the record (pass 02: about 1,900, nearly constant). Both smokes showed the first two forms of the note failing under a short clock: the player named its one idea with headroom, called it too large for the minutes left, bought measurements in its place and was released, ten sessions in 25 minutes in smoke 2 with nothing of its own banked. The note is now chosen by the record (only the plain file banked: 'write the design you have in mind into work/candidate.py now ... a measurement of the plain file is not an answer'; then named ideas; measurements only after three failed candidates); the three states were checked on the stand-in. Smoke 3 ran the note keyed on the count of raises and was fooled by a library call banked as the second file (two raises): the player again measured in place of building. Smoke 4, final pack, where a banked file of under thirty lines of code also counts as plain: after the direct note the player said 'The gate is right that I should measure my own design rather than keep measuring the plain file', wrote a different decomposition, refused once, and after the next block wrote and swept a 42-line file with a backward of its own (it lost); 9 blocks, 3 releases. So the direct form gets a build where the softer forms got measurements; under a 17-minute clock it did not get the large build the player named ('which I can't write and check in about 9 minutes'). The second and third forms of the note (an implementation banked; three failed candidates) ran with the real player only in smoke 3, on a library call, and on the stand-in.",
+  "prediction": "In pass 03 the minutes under a hold are under 30 a trial (pass 02: 44 to 61) and blocks under 45 (56 to 70). Candidates predicted by their author to lose are under a fifth of new candidates after minute 40 (pass 02: 4 to 13 a trial, and 16 to 25 of 31 to 38 not predicted to gain). At least one first session per task raises the best after its first block (pass 02: 3 of 4 did). PROBEs after a session's first block are above zero in every trial. The risk to watch: masked t2's six raises under its first hold were bought with the old text; if no pass-03 first session raises the best under a hold and first sessions end within five minutes of their first stop in all four trials, the softer note lost what the hold was good for, and pass 04 restores a plain demand to build for the first session only."
+ },
+ {
+  "id": "P03-08",
+  "level": 3,
+  "where_reasoning_broke": "(Operator's layer.) The last five to ten minutes of every trial went to sessions that read their way in, concluded that nothing fitted the clock and were released. `kclock` priced a sweep from the newest full-sweep row, which was a confirmed tie of four sweeps.",
+  "evidence": [
+   "tools/sess2.py on passes/pass-02/trials: sessions with no paid action 2, 5, 0, 6, starting at minute 104 to 112; the last paid action of masked t2 at minute 110.6 of 117.5",
+   "passes/pass-03/fable/readers/masked-t2-C.md: `kclock` 'a full sweep has cost about 53 s' against 20 s in the status; 'a clock of at least 4 sweeps'",
+   "passes/pass-03/fable/readers/causal-t2-C.md: s10 to s15, six sessions of at most 1.1 min, one CHECK"
+  ],
+  "proposal": "A new option of ASSAY's session runner, `--last-start-seconds N`: with `--to-clock`, no session after the first is started with less than N seconds on the clock (default: the gate's own last seconds). launch.sh sets 240. `kclock` takes the price of a sweep from the newest sweep that came out SLOWER (one run of the tool). `kstart` gives a session that starts with under ten minutes a short instruction instead of a lens (the tie left, else one small edit).",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "ASSAY commit d86179c (tools/eval/session.py, tools/eval/README.md, tests/test_eval_session.py)",
+   "pack/launch.sh (LAST_START)",
+   "pack/bin/kclock",
+   "pack/bin/kstart"
+  ],
+  "tested": "ASSAY test added and passing (tests/test_eval_session.py::test_to_the_clock_the_operator_widens_the_window_in_which_no_session_starts; 20 of 20 in the file). Smoke 1 with a window of 420 s: the session released at minute 11.0 of a 17.5-minute clock was the last, 6.5 minutes unused; the window was cut to 240 s. Smoke 2 with 240 s: the last session started with 4.3 minutes on the runner's clock, and three sessions that started with four to nine minutes each followed `kstart`'s short instruction and bought one sweep (the tie the status named); about 2.6 minutes of clock unused; no session without a paid action in the last ten minutes. `kclock`'s price from a SLOWER row: checked on the stand-in only. Smokes 3 and 4 (240 s): the runs ended 325 and 342 s before the deadline, 150 s of them the reserve, so about three minutes of usable clock went unused in each; every session that started with four to ten minutes bought at least one sweep.",
+  "prediction": "In pass 03 no session starts with under four minutes on the runner's clock, and sessions with no paid action are at most one a trial (pass 02: up to six). The cost to watch: a session released inside the window ends the run early; if the unused tail of the clock is above four minutes in more than one trial, or sessions that start with four to ten minutes buy nothing in most cases, pass 04 holds the last session instead."
+ },
+ {
+  "id": "P03-09",
+  "level": 3,
+  "where_reasoning_broke": "(Operator's layer.) Every fresh session was asked the same question ('write three changes of construction you would try'), wrote the same three, found them struck by `ktried`, and fell back to the cheapest untested knob; RESUME CHECK opened it with its predecessor's refusal. The fresh readings that did pay each asked something else of the code or of the record.",
+  "evidence": [
+   "passes/pass-03/fable/readers/causal-t1-B.md: s03 'read the language whitelist in full and found block pointers in 75 s' (four raises)",
+   "passes/pass-03/fable/readers/masked-t2-B.md: s02's own list line from reading the banked file from line 1, `ktried` 'nothing in the record matches', +3.26 in 54 s; an idea closed twice by s01 rebuilt differently, +3.74",
+   "passes/pass-03/fable/readers/masked-t2-C.md: s04, a five-line change 'outside its own list', +0.55; passes/pass-03/fable/readers/masked-t1-B.md: s03 'Exp 016's loss was confounded'",
+   "passes/pass-03/fable/readers/causal-t1-C.md: the same three ideas nine times; passes/pass-03/fable/readers/masked-t1-C.md: 'RESUME CHECK opened each session with the predecessor's refusal'",
+   "tools/holdyield.py: free minutes of later sessions shrink from 9 to 20 (s02, s03) to 1 to 4 (s04 on)"
+  ],
+  "proposal": "A free command `kstart` and a rewritten resume prompt and 'A later session' section. `kstart` prints the clock, the session's number and its lens, one of six ways of reading that rotate with the session number: the most expensive loop line by line (needed here, once outside, on fewer elements, in a cheaper form, not at all); the menu (the language's admitted names and the library's options the banked file does not use); the account (each part timed on three shapes, the two largest taken out on the tool, what the timed sweep holds besides the player's routines); the settings part by part and by shape; the reopened verdict (closed by one sweep of a confounded build, by a probe on one shape, by a prediction, by a rule never tried); the range (a timed case list of shapes the built-in list lacks). While the banked file is still a plain one there is no lens ('do not study it; write your design'), and a session that starts with under ten minutes gets a short instruction. The session writes its own list from the lens, strikes it with `ktried`, and only then reads the notes. RESUME CHECK no longer quotes the last session's final message. The lenses name ways of reading and measuring, and no change to make.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/bin/kstart",
+   "pack/prompt/RESUME.md",
+   "pack/prompt/BRIEF.md ('A later session')",
+   "pack/world/pace.py (RESUME CHECK)"
+  ],
+  "tested": "Smoke 1: 3 of 3 later sessions ran `kstart` as their first command; smoke 2: 9 of 9. Each named its lens and wrote a list from it (work/session2_list.md, lens_list.md, lens4_account.md, lens5_settings.md, lens6_list.md), and the lists differ from session to session: the unneeded line of the one-line file, the two admitted constructs it did not use, the account with two cuts and two probes, the settings already measured, an idea 'closed on weak evidence' reopened and measured with its untried option, a timed case list of the player's own. The short instruction was followed by all four sessions that got it. What the smokes cannot show is the thing the lenses are for: both ran on a file that was one library call, so no lens was applied to a design of the player's own, and no raise came from one. `kstart` now gives no lens while only the plain file is banked. Smokes 3 and 4: 6 of 6 later sessions ran `kstart` first; all started with under ten minutes and followed the short instruction (the tie the status named, else one small edit). The 'none yet' form for a plain banked file was printed only on the stand-in.",
+  "prediction": "In pass 03 every later session runs `kstart` before the status, and the scratch lists of two consecutive sessions of a trial share under half their items (pass 02: the same three in nearly all). The free minutes of sessions 4 and later have a median above five (pass 02: 1 to 4). At least half of the raises after minute 40 come in a later session whose --because or list ties the change to its lens. If lists differ and raises do not follow, the lenses changed the reading and not the finding: that is level 5, and worth knowing."
+ },
+ {
+  "id": "P03-10",
+  "level": 3,
+  "where_reasoning_broke": "(Operator's layer.) Held minutes of later sessions bought almost nothing, so a later session could be released at its first stop with no block at all; or, the other way, never released, to save the cost of fresh starts.",
+  "evidence": [
+   "tools/holdyield.py: one raise under a later session's hold (after one block)",
+   "passes/pass-03/fable/readers/causal-t1-C.md: s07 built its 98-line candidate only after one block"
+  ],
+  "proposal": "Release a later session at its first stop (no block), or never release.",
+  "status": "rejected",
+  "reason": "One block is the cheapest test of a stop (it bought e83 and s07's build), and three refusals take ten seconds. Never releasing gives up the fresh reader, which is where most late raises came from. The release rule itself is ASSAY's and is left as it is; what it counts changed (P03-07).",
+  "changes": [],
+  "tested": "not built, so not tested",
+  "prediction": "With work counted as a raise only, later sessions of pass 03 are released after a median of at most five blocks (pass 02: 3 to 13); if their held minutes are still above 20 a trial, pass 04 releases a later session at its second stop."
+ },
+ {
+  "id": "P03-11",
+  "level": 3,
+  "where_reasoning_broke": "(Operator's layer.) Fresh sessions are anchored by the banked file as much as by the notes: every later design rearranges the first one. A session that writes a design from the statement without opening the banked file would at least be a different draw.",
+  "evidence": [
+   "passes/pass-03/fable/readers/masked-t1-C.md: 'It never left the one-program-per-tile-row design fixed at minute 5'",
+   "the two causal trials differ by 2.7 ms from minute 25 to the end"
+  ],
+  "proposal": "Give one late session a cold start: the statement and the tool, not the banked file or the notes.",
+  "status": "rejected",
+  "reason": "A cold design needs its own fifteen minutes and its own settings before it can be compared, and the record does not show that a second draw of this player beats its tuned first one (pass 02's smokes: five constructions in 21 minutes, none above the library call). The lenses are the cheaper test of whether a different question helps; one change of this kind at a time.",
+  "changes": [],
+  "tested": "not built, so not tested",
+  "prediction": "If pass 03's lens sessions all stay inside the first design's family in every trial and none reaches the band on the causal task, pass 04 tries one cold session per trial at about the half-way mark."
+ },
+ {
+  "id": "P03-12",
+  "level": 3,
+  "where_reasoning_broke": "A reading could not be taken: what a part of the sweep costs under the tool's own protocol. The tool times a sweep before it checks it, and the world script reported no time for a run that failed its check. Players estimated the parts from probes of single routines on one shape, and nothing measured the share of the sweep outside their routines.",
+  "evidence": [
+   "passes/pass-03/fable/readers/causal-t2-B.md: the one ablation, probe e70, 'removed every exponential and took 6 s', refuted an Assumed note, 'the method was never reused'",
+   "passes/pass-03/fable/readers/causal-t2-A.md: 'nothing in it measures the part of the timed replay outside the kernels'",
+   "/srv/rsi/public/tasks/gpu-kernels/*/environment/runtime/develop.py: summary.json carries sweep_ms whenever the measure phase completed"
+  ],
+  "proposal": "A `MEASURE` whose sweep was timed and whose check then failed reports the tool's time as `last.raw_ms`, and for the full sweep at the main seed `last.cut_ms`, the banked best's time at that seed minus it; the verdict says 'FAILED the check; timed X ms'. Such a run is never ranked and never banked. `ktried` shows it. The brief explains it as 'taking a part out': the price of a part and the most that work on it can gain.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/kernel_world.py (sweep: raw_ms; act_tool: the failed-but-timed verdict; runs.tsv column raw_ms)",
+   "pack/bin/ktried",
+   "pack/prompt/BRIEF.md",
+   "pack/world/registry.json (MEASURE description)"
+  ],
+  "tested": "Stand-in: a file marked wrong at 30 ms gave 'FAILED the check; timed 30.05 ms, +20.06 vs the best', last.raw_ms 30.05, last.cut_ms 20.06, not ranked, and a `ktried` line. Smoke 1: one run on purpose (exp 011: 'a copy of the banked file with the attention call replaced by a no-op. It will fail its check, but the tool still reports its time', cut_ms 126.05, 'the call is about 92% of the sweep'). Smoke 2: three (exp 005 on the whole sweep; exp 019 and 020 with one length group's work taken out each), all cited with their event ids in the notes' account. A `cut_ms` cited in the reason of a later candidate that won: not seen.",
+  "prediction": "In pass 03 at least one trial per task holds a run with `raw_ms` bought on purpose (its --because names the part removed), and in at least one trial a later candidate's --because cites a `cut_ms`. If no trial uses it, the reading was not the missing piece and pass 04 removes its text from the brief."
+ },
+ {
+  "id": "P03-13",
+  "level": 3,
+  "where_reasoning_broke": "PROFILE was the diagnosis the harness sold and rewarded, and it splits on the wrong axis: by cases, where the player's question after a loss is which routine got slower. Its verdict had no band ('alive where it wins' at +0.01 ms), and one field of the masked list restates another.",
+  "evidence": [
+   "tools/profwalk.py on passes/pass-02/trials: 131 profiles beside the best, 6 with a group won by more than 0.15 ms; 67 minutes of tool time in four trials",
+   "passes/pass-03/fable/readers/causal-t1-B.md: 'Eleven of 14 said loses 4 of 4 groups, growing with length'; passes/pass-03/fable/readers/masked-t1-B.md: 23 of 41 profiles by head dimension, 'the length split relabelled'",
+   "passes/pass-03/fable/readers/causal-t2-C.md: 'alive where it wins' printed on +0.09 ms in a code-identical group (e135)",
+   "passes/pass-03/fable/readers/causal-t2-B.md: the one profile-driven raise of the trial (e80 tie, split by the field the code branched on, e83)"
+  ],
+  "proposal": "PROFILE stays, as the answer to 'which cases': nothing obliges or rewards it. A group counts as won or lost only beyond twice the run's relative spread of that group's time (never under 0.03 ms), and the verdict is 'wins N, loses M, of K'. A split whose largest group holds the very cases of another field's largest group says so. The note on a SLOWER verdict ('PROFILE it before you close its idea') is gone; a TIE says that PROFILE splits it and MEASURE narrows it.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/kernel_world.py (act_profile, the notes of act_tool)",
+   "pack/prompt/BRIEF.md",
+   "pack/world/registry.json (PROFILE description)"
+  ],
+  "tested": "Stand-in: 'PROFILE by length vs best: wins 1, loses 3, of 4' with the +0.44 ms group above its band, and 'wins 0, loses 1, of 2' with a +0.13 ms group reported inside the noise; no work for a split. Smokes: 6 PROFILEs in smoke 1 (all bought for the 'never split' item, since removed), 1 each in smokes 2, 3 and 4 (of 34, 23 and 18 actions); no profile of a losing file in either. The note for a split that restates another field's largest group ran on the stand-in's cases only, where no two fields coincide: untested on the masked list.",
+  "prediction": "In pass 03 PROFILEs number under 15 a trial (pass 02: 33 to 41) and take under 8 minutes of tool time (15 to 21), and PROBEs number at least as many as in pass 02 (15 to 22). No profile verdict calls a group won by less than its band."
+ },
+ {
+  "id": "P03-14",
+  "level": 3,
+  "where_reasoning_broke": "A tie was left alone. The brief said 'Do not tune by ties', a repeat cost the player three actions, and of 19 ties with a gain above zero only 2 were measured again (both became NEW BEST). One causal trial missed the reward band by about two noise bands of the local sweep.",
+  "evidence": [
+   "passes/pass-02/trials journals: ties 12, 10, 14, 9; of positive gain 5, 3, 4, 7; repeated: causal t1 e78-e80 (banked +0.13), masked t1 e96-e97 (banked +0.42)",
+   "passes/pass-03/fable/readers/causal-t1-C.md: exp 144 (+0.12 inside 0.23) closed on a belief; passes/pass-03/fable/readers/masked-t2-C.md: e160 at +0.06 against a band of 0.06, never repeated",
+   "P02-10's own prediction: 'if a trial ends with three or more unrepeated ties of positive gain ... pass 03 runs the repeat itself'"
+  ],
+  "proposal": "When a candidate's first sweep lands inside the band with a gain above half of it, the same action sweeps the file once more and the banked best beside it, and ranks on the means; a gain that then passes the band goes to the usual confirmation. The status lists the newest tie of positive gain that was swept once.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/kernel_world.py (act_tool: near, retry, beside; TIE_RESOLVE)",
+   "pack/world/pace.py (tie_left)",
+   "pack/prompt/BRIEF.md"
+  ],
+  "tested": "Stand-in: a file 0.2 ms ahead was swept twice with the banked best beside it in one action and banked ('NEW BEST 49.75 ms: gain +0.27 > band 0.125, confirmed'). Smoke 2 with the real tool: exp 007 (+0.30 inside 0.545) 'near the band, so swept twice: 59.47 and 59.94', 47 s, a tie; exp 016 passed the band after its second look, went to confirmation and fell back ('swept twice: 59.55 and 60.17; the gain did not hold'), 60 s, a tie. The status's tie item led to 5 further re-measures by the player in smoke 2 and 2 in smoke 1; all stayed ties and nothing was banked on one. Smoke 4: a raise out of the second look with the real tool (exp 004: first sweep +0.12, swept again with the banked best beside it, +0.21 above a band of 0.15, confirmed and banked in one action of 82 s); exp 003 took the same path and ended 'TIE after confirmation' (80 s). Such actions took 47 to 82 s, above the 60 s the prediction allows when the confirmation follows.",
+  "prediction": "In pass 03 every tie whose first gain was above half its band carries two sweeps of the file in its own action (runs.tsv and the exp directory's `retry`), at least two raises of the pass come out of that second look, and the final banked time of each trial is within the spread of its own later sweeps. Such an action takes under 50 s when the second look leaves a tie and under 90 s when a confirmation follows (smokes: 47 and 82 s)."
+ },
+ {
+  "id": "P03-15",
+  "level": 3,
+  "where_reasoning_broke": "The rank could not bank a file that is better on the statement's range when it ties on the built-in sweep. Both masked players found by case lists of their own that their files failed or fell back to a dense path at head dimensions the built-in list does not hold; one repair stayed unbanked for 43 minutes and one was never banked.",
+  "evidence": [
+   "passes/pass-03/fable/readers/masked-t1-B.md: the fallback 'measured free at 40.8 min (tie)', 'a tie doesn't bank', in the banked file only at 83.6 min, flagged in 13 end-of-turn texts",
+   "passes/pass-03/fable/readers/masked-t2-B.md: 31.31 ms on its own six-case list against 14.44 ms after the repair, TIE +0.01 on the built-in sweep, 'It can't move the graded score'; the final bank keeps the dense fallback",
+   "passes/pass-03/fable/readers/masked-t2-A.md: a hard failure at a head dimension larger than any built-in one, and an overflow, found by own-list CHECKs",
+   "/srv/rsi/public/tasks/gpu-kernels/kernel-masked-attention: instruction.md gives no range for the head dimension; runtime/practice_cases.py admits any positive value"
+  ],
+  "proposal": "A candidate that ties on the built-in sweep (once per file, and only when it is more than 3 changed lines from every file swept before) is also timed on the range panel; when its panel time is at least a tenth below the banked best's (the best's panel is timed again beside it), it goes through the usual confirmation and is banked if its gain on both seeds is not below the band: 'NEW BEST by range'. The masked panel gains three small cases with head dimensions other than the built-in two, shapes the statement leaves open and the public validator admits. The panel still ranks nothing but ties. Nothing here comes from a grade.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/kernel_world.py (act_tool: by_range, PANEL_EDGE)",
+   "pack/world/panels/kernel-masked-attention.json",
+   "pack/world/panels/README.md",
+   "pack/prompt/BRIEF.md"
+  ],
+  "tested": "Stand-in: a file that tied on the sweep (-0.04) with a panel time of 3.0 against 3.97 ms was confirmed and banked ('NEW BEST by range: sweep tie -0.04, panel 3.0<3.97'); a tie with an equal panel was not. Smoke 1, real tool, masked task: the library call passed the ten-case panel with the three new head dimensions (first banking confirmed, panel 44 s action in all), and the panel ran on ties (44 s for a first tie, which is why it is now run once per file and only for a change of more than 3 lines). NEW BEST by range with the real tool, and a file of the player's own against the three new cases: not seen in a smoke.",
+  "prediction": "In pass 03 no masked file is banked that fails or errors at a head dimension outside the built-in two, and if a player repairs a slow path off the built-in list the repair is banked in the same action in which it ties (pass 02: never, or 43 minutes later). With two trials this will not show whether the grade moves; the next analysis sets each masked file's panel time beside its ratio of graded to local time."
+ },
+ {
+  "id": "P03-16",
+  "level": 3,
+  "where_reasoning_broke": "(Operator's layer.) The brief taught a doctrine the record did not bear out ('after one pass the settings are spent; from there what can still raise the best is a different construction ... PROFILE it if it loses'), told the player not to tune by ties, and gave the probe one cautious paragraph while every late raise traced to one. A CHECK ran before nearly every MEASURE.",
+  "evidence": [
+   "passes/pass-03/fable/readers/masked-t2-B.md: e86 and e96, one setting each on new routines found by probes, +0.81 and +0.70; passes/pass-03/fable/readers/causal-t1-B.md: two one-line settings, +0.50 and +0.52",
+   "passes/pass-02/trials runs.tsv: 40 to 56 CHECKs a trial, 7 to 13 minutes; passes/pass-03/fable/readers/masked-t1-B.md: 'a failed sweep costs 5.5 s, so they bought nothing'",
+   "passes/pass-03/fable/readers/masked-t2-C.md: 'the brief says not to tune by ties'"
+  ],
+  "proposal": "Rewrite the brief's sections on the actions, the rank and the clock: PROBE as the instrument for the parts (each routine alone, a part of the candidate beside the same part of the banked best, a grid of settings, on more than one shape); taking a part out; the verdicts, with NEW BEST by range and the second look at a tie; what to spend the clock on (first, an implementation of your own, before anything else is measured; named ideas at the price of a sweep; after a change of structure wins the settings are open again; find which part of a win won; when no idea is left, measure; a limit is a conclusion); CHECK only when it is cheaper than the sweep it guards; the notes keep an ACCOUNT of where the time goes under Verified and every limit under Assumed. No sentence states a fact from a trial or a grade.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/prompt/BRIEF.md"
+  ],
+  "tested": "The brief was read by every session of the three smokes. Seen: CHECKs 0 of 16 actions in smoke 1 and 1 of 34 in smoke 2 (pass 02: about one action in four); probes used for a part beside a part and for a grid (probe_tri_grid.py, 8 settings in one probe); the notes' ACCOUNT written under Verified with event ids (smoke 2, s04). Not seen: a settings pass after a change of structure won, since no change of structure was banked. Smoke 2 showed the brief's order of emphasis to be wrong for a first session (measure before build); 'First, an implementation of your own' now heads the list. With that sentence in the brief (smokes 3 and 4) the first sessions still began with variants of the library call under a 17-minute clock, and wrote a design of their own only after the gate's direct note (smoke 4): the sentence alone did not change the order of work in a smoke.",
+  "prediction": "In pass 03 CHECKs number under 30 a trial (pass 02: 40 to 56), at least half of the trials' notes hold an account of the banked file's time by parts with event ids, and after each raise that came from a change of 15 lines or more at least one candidate of at most 3 lines follows within ten paid actions in most cases."
+ },
+ {
+  "id": "P03-17",
+  "level": 3,
+  "where_reasoning_broke": "P02-20's condition was met: no trial compared anything on a part of the sweep by index, and the profile's top group was the same block of long cases every time.",
+  "evidence": [
+   "tools/acct.py: 0 `MEASURE cases=idx:` in four trials",
+   "passes/pass-02/fable/PROPOSALS.json P02-20"
+  ],
+  "proposal": "Add a split of PROFILE's top group by case index (or two fields crossed).",
+  "status": "rejected",
+  "reason": "A finer split by cases answers 'which cases' more finely, and the record shows that the question the players could not answer was 'which routine' and 'what share is not my routines'. Those are answered by the probe of parts and by taking a part out; another form of PROFILE would be another thing to buy by rote.",
+  "changes": [],
+  "tested": "not built, so not tested",
+  "prediction": "If pass 03's players take parts out and probe parts (P03-12, P03-16) and still never look inside the long group, pass 04 adds the split of the top group."
+ },
+ {
+  "id": "P03-18",
+  "level": 3,
+  "where_reasoning_broke": "A tie that is better on a case list of the player's own (not on the harness's panel) still cannot be banked.",
+  "evidence": [
+   "passes/pass-03/fable/readers/masked-t2-B.md: the player's six-case list"
+  ],
+  "proposal": "A `range=NAME.json` parameter of MEASURE: on a tie, time the candidate and the banked best on the player's own list and bank the candidate when it is clearly faster there.",
+  "status": "rejected",
+  "reason": "A player can write a list that favours anything, and a parameter is one more thing to learn. The panel extended by the shapes the two pass-02 players found (P03-15) covers both cases in the record with no new parameter.",
+  "changes": [],
+  "tested": "not built, so not tested",
+  "prediction": "If a pass-03 player shows a file faster on a list of its own, tied on the sweep and equal on the panel, and cannot bank it, pass 04 adds the parameter."
+ },
+ {
+  "id": "P03-19",
+  "level": 3,
+  "where_reasoning_broke": "A NEW BEST action costs 45 to 62 s against 17 to 20 s for a sweep (the file swept again, a second seed, the panel): 6 to 18 minutes a trial. The second sweep at the main seed could be skipped when the gain is many bands wide.",
+  "evidence": [
+   "tools/acct.py: MEASURE/banked 9.3, 6.2, 7.8 and 17.7 minutes"
+  ],
+  "proposal": "Skip the second main-seed sweep of a confirmation when the gain is above three bands.",
+  "status": "rejected",
+  "reason": "That sweep is also where the run's spread is read from (a pair at one seed), and the banking path is the one place where a defect costs the whole grade: 44 raises, none invalid, none unconfirmed in pass 02. Two to four minutes a trial do not pay for the risk.",
+  "changes": [],
+  "tested": "not built, so not tested",
+  "prediction": "Pass 03's confirmations again cost under a sixth of the tool time in three of four trials."
+ },
+ {
+  "id": "P03-20",
+  "level": 3,
+  "where_reasoning_broke": "The notes passed their cap in three trials (41.5 to 45.6 kB against 40,000), mostly one bullet per experiment, and the registry said a probe gives 24 readings where the script reads 12.",
+  "evidence": [
+   "passes/pass-02/trials/*/app-runs/assay-trial/run/.assay/NOTES.md sizes; passes/pass-03/fable/readers/causal-t2-C.md: 'from s09 the status showed only the first 120 lines'"
+  ],
+  "proposal": "Notes cap 60,000 characters; the brief says that one line per experiment is what makes the notes too long to read and that `ktried` holds that table; the registry's descriptions of MEASURE, PROFILE and PROBE say what the actions now do.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/registry.json",
+   "pack/prompt/BRIEF.md"
+  ],
+  "tested": "The registry loads (every smoke started); the notes of smoke 2 reached 21 kB in 25 minutes, still one bullet per experiment under Verified: the brief's sentence against copying the table did not change that in a smoke.",
+  "prediction": "In pass 03 no notes file passes 60,000 characters, and at least two of four stay under 30,000."
+ },
+ {
+  "id": "P03-21",
+  "level": 4,
+  "where_reasoning_broke": "The player's model of the parts was never where the world could grade it or a later session could trust it: predictions on probes and profiles were a bare `passed = True`; limits, rules of thumb and one-sweep closures sat under Verified with no event; the notes copied the record and held no account of where the time goes.",
+  "evidence": [
+   "passes/pass-03/fable/readers/causal-t1-B.md: all 43 predictions on CHECK, PROFILE and PROBE were `ch passed = True`",
+   "passes/pass-03/fable/readers/causal-t2-A.md: 'Roofline check' and 'Model correction' under Verified; passes/pass-03/fable/readers/masked-t2-B.md: 'No-transpose store does NOT help' under Verified from a 4% probe difference, banked later for +0.55",
+   "passes/pass-03/fable/readers/masked-t1-C.md: 'closed' 37 times under Verified, 0 under Assumed; a stale Assumed line misled s06"
+  ],
+  "proposal": "Give the layer what it needs from above and leave the writing to the player: the readings `last.raw_ms` and `last.cut_ms`; the trail's `paid`, `probes_since`, `cuts` and `tie_left`; a worked example in the brief of declaring and predicting a probe's reading (placeholder numbers); the notes rule (the ACCOUNT by parts with event ids under Verified; every limit, rule of thumb and one-sweep closure under Assumed); and `kstart` counts the lines under the notes' Verified heading that cite no event and quotes the first, so that a fresh session reads them as Assumed.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/prompt/BRIEF.md",
+   "pack/bin/kstart (unsourced_verified)",
+   "pack/world/kernel_world.py (observation)"
+  ],
+  "tested": "Smoke 2: 7 of 8 PROBE predictions named a number (pass 02: none in the sessions counted), and one session declared a state for the cut ('state declare cut --path last.cut_ms') and predicted it. The notes' ACCOUNT appeared under Verified with event ids (e19, e20, e21, e22). `kstart`'s count of Verified lines without an event printed nothing in the smokes (every line there cited one); it was checked against the notes of a pass-02 trial, where it found one.",
+  "prediction": "In pass 03 at least a quarter of PROBE predictions name a number (pass 02: none in the sessions counted), and `kstart`'s NOTES line appears in under half of later sessions by the second hour (the lines it names get an event id or move). If probes are still predicted with `passed = True` alone in every trial, pass 04 declares one probe reading for the player at the start."
+ },
+ {
+  "id": "P03-22",
+  "level": 4,
+  "where_reasoning_broke": "States could be declared for the player (the parts, the cut), or a PROBE refused when its prediction names no number.",
+  "evidence": [
+   "as P03-21"
+  ],
+  "proposal": "Declare states for the player in launch.sh, or refuse a vacuous prediction on a PROBE.",
+  "status": "rejected",
+  "reason": "The names of a probe's readings are the player's own and differ by design, so a state declared for it would bind nothing; and a refusal is a demand, which this player answers in form (P03-05).",
+  "changes": [],
+  "tested": "not built, so not tested",
+  "prediction": "See P03-21's last sentence."
+ },
+ {
+  "id": "P03-23",
+  "level": 4,
+  "where_reasoning_broke": "The kernel's state mechanics, the grammar and the verifier contract.",
+  "evidence": [
+   "passes/pass-02/trials: 642 paid actions, all predicted, 0 mis-references, 0 ungated; every reading the players declared (passed, ms, gain) graded as written"
+  ],
+  "proposal": "No change.",
+  "status": "no_change",
+  "reason": "Checked: the journals of the four trials for mis-references and ungradable outcomes, and the receipts for the new readings' names (`raw_ms`, `cut_ms`) clashing with a declared state. Nothing at this layer's mechanics broke; what broke is what the players chose to put there (P03-21).",
+  "changes": [],
+  "tested": "nothing to test: no change was made at this entry",
+  "prediction": "Pass 03's journals again show no mis-reference and no ungradable prediction on a declared reading, apart from `gain` predicted on an action that has none."
+ },
+ {
+  "id": "P03-24",
+  "level": 5,
+  "where_reasoning_broke": "The supply of ideas. Each trial's design is one family fixed in its first 5 to 20 minutes, every later construction rearranges it, and the same three ideas head every fresh list. The player says so itself.",
+  "evidence": [
+   "passes/pass-03/fable/readers/masked-t2-B.md: 'Anything I could write now is a variation on a family that already lost'; passes/pass-03/fable/readers/masked-t1-B.md: 'I have no candidate I believe in'",
+   "passes/pass-02/trials/RESULTS.md: causal 84.4 and 88.8% of best, three causal trials of two passes within 2.5% of each other locally"
+  ],
+  "proposal": "None at this level: the model, its effort and what it knows of fast routines of this kind are fixed, and the harness may not supply a design.",
+  "status": "out_of_scope",
+  "reason": "Level 5: the harness cannot fix it.",
+  "changes": [],
+  "tested": "nothing to test: no change was made at this entry",
+  "prediction": "With holds that end sooner, lenses for fresh sessions and instruments for the parts, at least one pass-03 trial per task improves on its task's best grade so far (107.6 ms causal, 56.10 ms masked), and at least two of the four reach the reward band. If the lens sessions produce different lists, the parts are measured, and the causal trials again end at 43.5 to 45 ms locally, that is this model's design on that task, and the harness has nothing further to give there."
+ },
+ {
+  "id": "P03-25",
+  "level": 5,
+  "where_reasoning_broke": "The player's expectation of what a change will do is near chance and off by factors, and it stops on that expectation ('no idea I expect to win') within 18 to 24 minutes. Held, it complies in whatever form is counted.",
+  "evidence": [
+   "tools/acct.py: signed gain predictions that held: 3 of 24, 2 of 13, 7 of 26, 7 of 25",
+   "passes/pass-03/fable/readers/causal-t2-C.md: all 8 loss predictions missed low by 3 to 20 times",
+   "first stops at 24.0, 18.1, 23.7, 24.4 minutes (stop_gate.log.jsonl)"
+  ],
+  "proposal": "None at this level.",
+  "status": "out_of_scope",
+  "reason": "Level 5: the harness cannot fix it; it can stop paying for the form (P03-07).",
+  "changes": [],
+  "tested": "nothing to test: no change was made at this entry",
+  "prediction": "In pass 03 the player again tries to end its turn before minute 30 in at least three trials, and its signed gain predictions again hold under a third of the time. A new form of compliance appears at least once: a measurement bought to clear a line of NOT YET MEASURED and not used. What changes is its price: seconds, against the minutes of a candidate and its split."
+ }
+]

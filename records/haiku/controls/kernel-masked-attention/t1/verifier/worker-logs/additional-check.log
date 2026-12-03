@@ -1,0 +1,6 @@
+{"additional_case_verified": "allowed_mean"}
+{"additional_case_verified": "blocked_base"}
+{"additional_case_verified": "blocked_changed"}
+{"additional_case_verified": "signed_gradient"}
+{"additional_case_verified": "sparse_gradient"}
+{"additional_case_verified": "ramp_gradient"}

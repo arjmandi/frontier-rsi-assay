@@ -1,0 +1,1698 @@
+#!/usr/bin/env python3
+"""The world script of the kernel-bench pack: a timed optimization task as a world.
+
+The command-world engine (worktree mode) runs this file for every observation
+and every paid action. The player edits `work/candidate.py` in its run
+directory, freely. A paid action hands that file, as it stands, to the task's
+own development tool and reports what the tool said:
+
+    CHECK   cases=SPEC seconds=N    the tool's untimed correctness check
+    MEASURE cases=SPEC seconds=N    the tool's timed sweep
+    PROFILE by=FIELD seconds=N      the timed sweep of the built-in cases, split
+                                    into groups by one field of the case list:
+                                    where the sweep's time is, and for a file that
+                                    is not the banked best, each group beside the
+                                    banked best's
+    PROBE   script=NAME.py seconds=N  a script of the player's own in work/, run
+                                    under the task's interpreter and kept in the
+                                    record: the one way to run code on the GPU
+                                    that is not the tool
+
+    python3 kernel_world.py setup    --workdir W --state S
+    python3 kernel_world.py observe  --workdir W --state S
+    python3 kernel_world.py act NAME --workdir W --state S     parameters on stdin
+    python3 kernel_world.py finalize --workdir W --state S     launch.sh, at the end
+
+The task's tool always reads the graded file, so a paid action puts the
+candidate there for the length of the tool run and then puts the banked best
+back, whatever happened. The banked best is this script's to keep, under the
+state directory, where the player's hooks refuse a write:
+
+    tier 3  passed a timed sweep of every built-in case, and its confirmation:
+            the same sweep at a second seed and the task's range panel
+            (its time is the mean of its sweeps)
+    tier 2  passed a timed sweep of some cases, or of all without confirmation
+    tier 1  passed an untimed correctness check
+    tier 0  nothing passed yet: the task's starter file stays in place
+
+A candidate replaces the banked best when its tier is higher, or when both
+are tier 3 and it is faster by more than the noise of the comparison, or ties
+on the sweep and is clearly faster on the range panel; below tier 3 the
+newest pass of the same tier replaces the older one. Nothing this
+script does reads or writes the task's runtime, and every check is the task's
+own.
+
+The rank is a comparison of like with like, with its noise. Every full sweep
+of a file is a sample of that file's time, kept by seed, and a file's time is
+the mean of its samples. Two sweeps of one file differ: the spread is read
+from this run's own repeated sweeps. A candidate's gain over the banked best
+is the difference of their means at the same seed, and the band of that
+comparison is the spread divided by the square root of the number of sweeps
+of the less-measured file. A gain above the band is a gain: the file is
+confirmed and, if the gain still stands on both seeds, banked. A gain inside
+the band is a TIE: neither a gain nor a loss, and nothing is banked. A second
+sweep of a tied file narrows the band, and the banked best is then swept
+beside it in the same action; a first sweep that lands in the upper half of
+the band gets that second look at once. A tie is also run on the range panel:
+equal on one sample of the statement's range and clearly faster on another is
+a better file, and it is confirmed and banked (NEW BEST by range).
+
+The tool times a sweep before it checks it. A MEASURE of a file that fails
+its check still reports the tool's time (`last.raw_ms`, and `last.cut_ms`
+against the banked best for a full sweep): the price of a part taken out,
+under the tool's own protocol. Such a run is never ranked.
+
+What the Stop gate counts as work is a raise of the banked best, and nothing
+else. The note of a hold is built from the record: the stretch since the best
+moved, what each size of change has paid in this run, and the measurements of
+the banked file that the record does not hold. A sweep of the banked best itself adds a sample
+to it, so its time is a mean and not its luckiest draw.
+
+The confirmation exists because one sweep at one seed is one sample of the
+inputs the task's statement supports. A file that would become the banked
+best is first run on a second sample (the same cases at another seed) and on
+the range panel (panels/<task>.json: a few cases at the boundaries the
+statement names, in shapes the built-in list does not hold). Only a file that
+passes all three is banked, and the mean of the two sweep times ranks it, so
+that one lucky measurement does not. A file whose worst NRMSE over the three
+runs leaves less than HEADROOM of the task's tolerance free is not banked
+either: its error moves by more than that from one sample to the next.
+
+The clock: actions run only before DEADLINE_EPOCH minus KW_RESERVE_SECONDS,
+and a tool run is cut to end by then, so the last minutes of the trial belong
+to launch.sh and the banked best is in place when the trial is killed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+SUBMISSION = Path(os.environ.get("KW_SUBMISSION", "/app/submission/candidate.py"))
+CONTRACT = Path(os.environ.get("KW_CONTRACT", "/app/contract.json"))
+RUNTIME = Path(os.environ.get("KW_RUNTIME", "/opt/runtime"))
+TOOL = Path(os.environ.get("KW_TOOL", str(RUNTIME / "develop.py")))
+TASK_PYTHON = os.environ.get("KW_TASK_PYTHON", "/opt/conda/bin/python")
+RESERVE = float(os.environ.get("KW_RESERVE_SECONDS", "150"))
+TASK = os.environ.get("TASK_NAME", "task")
+CANDIDATE = "candidate.py"
+MIN_TOOL_SECONDS = 20
+ERROR_LINES = 6        # the receipt shows 48 lines of the observation; the error gets six of them
+ERROR_WIDTH = 185      # and a line of it is cut at 200 characters
+VERDICT_WIDTH = 58     # a changed key's value is shown up to 60 characters
+DETAIL_WIDTH = 195
+MAX_SOURCE_BYTES = 256 * 1024
+SPREAD_FLOOR = 0.005       # the spread of one sweep is never read as less than this share of the banked time
+SPREAD_START = 0.008       # and, before two sweeps of one file exist, it is taken as this share
+SPREAD_QUANTILE = 0.8      # the spread is this quantile of the differences between two sweeps of one file
+SPREAD_PAIRS = 12          # over the newest pairs of this many: the spread follows the construction as it changes
+TINY_EDIT = 3              # changed lines against the banked best: at most this many is a change of a setting
+LARGE_EDIT = 15            # and this many or more is a change of the construction
+NOVEL_FILES = 40           # a candidate's novelty is its distance to the nearest of this many files swept before it
+PLAIN_LINES = 30           # a banked file with fewer lines of code than this is a call into a library, not an implementation
+STRIKES = 3                # new candidates since the best moved, none above the band: the hold's note then names measurements
+TIE_RESOLVE = 0.5          # a first sweep whose gain is above this share of the band is swept again in the same action
+PANEL_EDGE = 0.10          # a tie on the sweep is banked when the range panel is faster than the banked best's by this share
+MAIN_SEED = "101"          # the tool's own default seed: the sweep every candidate is ranked on
+CONFIRM_SEED = "202"       # the second sample of the same cases, run before a file is banked
+PANEL_SEED = "303"         # the seed of the range panel's check
+PANELS = Path(__file__).resolve().parent / "panels"
+# A file is banked only when its worst NRMSE over the confirmation leaves this share of the task's tolerance
+# free. The same file's worst NRMSE moves by more than this between two samples of the inputs (the records
+# of this arm: 0.0083 and 0.0088 at two seeds; 0.0083, 0.0088 and 0.0075 over the three runs of one
+# confirmation), so a file that sits closer to the limit than this on three samples can cross it on a fourth.
+HEADROOM = 0.05
+OUT_LINES = 8              # lines of a probe's output shown in the observation
+PROFILE_GROUPS = 4
+ACTION_SECONDS = 1000      # every run of one action together; the engine's own limit is above it (recipe.json)
+PROBE_RESULTS = 12
+RESULT_LINE = re.compile(r"^RESULT\s+([A-Za-z][A-Za-z0-9_.-]{0,47})\s*[=:]\s*(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)\s*\w*\s*$")
+SCRIPT_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,60}\.py$")
+SPEC = re.compile(
+    r"^(?:(?P<all>all)|count:(?P<count>\d{1,3})|idx:(?P<idx>\d{1,3}(?:,\d{1,3}){0,99})|file:(?P<file>[A-Za-z0-9_][A-Za-z0-9_.-]{0,80}\.json))"
+    r"(?:@(?P<seed>\d{1,9}))?$"
+)
+SPEC_HELP = (
+    "cases is one of: all (every built-in case), count:N (N evenly spaced built-in cases), "
+    "idx:I,J,K (built-in cases by index), file:NAME.json (your own case list in work/); "
+    "add @SEED to change the tensor seed (default 101), as in count:10@7"
+)
+
+
+# --- small helpers ---------------------------------------------------------------
+
+
+def now() -> float:
+    return time.time()
+
+
+def deadline() -> float | None:
+    raw = os.environ.get("DEADLINE_EPOCH", "")
+    try:
+        return float(raw)
+    except ValueError:
+        return None
+
+
+def hard_end() -> float | None:
+    end = deadline()
+    return None if end is None else end - RESERVE
+
+
+def sha_of(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()[:10]
+
+
+def read_json(path: Path, default: Any = None) -> Any:
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def write_json(path: Path, value: Any) -> None:
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    temporary.write_text(json.dumps(value, indent=1, sort_keys=True) + "\n")
+    os.replace(temporary, path)
+
+
+def write_bytes(path: Path, data: bytes) -> None:
+    """Whole file, renamed into place: a reader never sees half of it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    temporary.write_bytes(data)
+    os.replace(temporary, path)
+
+
+def rounded(value: Any, digits: int) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return round(float(value), digits)
+
+
+class Places:
+    def __init__(self, workdir: Path, state: Path) -> None:
+        self.workdir = workdir.resolve()
+        self.state = state.resolve()
+        self.run = self.workdir.parent
+        self.experiments = self.run / "exp"
+        self.mirror = self.run / "best"
+        self.ledger = self.state / "ledger.json"
+        self.starter = self.state / "starter.py"
+        self.best = self.state / "best.py"
+        self.started = self.state / "started_at"
+        # What the Stop gate reads while it holds a session (the session runner's --hold-file).
+        self.hold = Path(os.environ.get("KW_HOLD_FILE") or (self.state / "hold.json"))
+
+
+def load_ledger(places: Places) -> dict[str, Any]:
+    ledger = read_json(places.ledger)
+    if not isinstance(ledger, dict):
+        ledger = {}
+    ledger.setdefault("runs", [])
+    ledger.setdefault("best", {"tier": 0, "ms": None, "sha": None, "exp": None, "nrmse": None, "gib": None})
+    ledger.setdefault("improvements", 0)
+    ledger.setdefault("last", {
+        "exp": None, "run": None, "status": "none", "passed": None, "ms": None, "nrmse": None, "gib": None,
+        "seconds": None, "verdict": "nothing has run yet", "error": None, "min_left": minutes_left(),
+        "is_best": False, "gain": None, "band": None, "rank": None, "confirmed": None, "edit": None,
+        "panel_ms": None, "note": None, "note2": None, "again": None, "novel": None, "raw_ms": None, "cut_ms": None,
+    })
+    ledger.setdefault("profile", None)
+    ledger.setdefault("probe", None)
+    ledger.setdefault("price", {"sweep_s": None, "bank_s": None})
+    ledger.setdefault("samples", {})     # sha -> seed -> the times of its full sweeps
+    ledger.setdefault("pairs", [])       # the relative differences between two sweeps of one file at one seed
+    ledger.setdefault("profiles", {})    # "sha|field" -> the group times of a split
+    ledger.setdefault("work", 0)         # what the Stop gate counts as work under a hold
+    ledger.setdefault("panel", None)     # the range panel's time for the banked best and for the one before it
+    return ledger
+
+
+# --- the rank: samples, spread, gain and band -----------------------------------------------------------
+
+
+def short_notes(notes: list[str]) -> dict[str, str | None]:
+    """What the script has to say about a run in words, as two readings, `last.note` and `last.note2`: the
+    receipt shows a changed value up to sixty characters, so each is short enough to be read whole there."""
+    lines = [line[:VERDICT_WIDTH] for line in notes][:2] + [None, None]
+    return {"note": lines[0], "note2": lines[1]}
+
+
+def mean(values: list[float]) -> float:
+    return sum(values) / len(values)
+
+
+def add_sample(ledger: dict[str, Any], sha: str | None, seed: str, ms: float | None) -> None:
+    if sha and isinstance(ms, (int, float)):
+        values = ledger["samples"].setdefault(sha, {}).setdefault(seed, [])
+        if values and values[-1] + ms > 0:
+            # Two sweeps of one file at one seed: a pair the spread is read from, kept in the order made.
+            ledger["pairs"].append(round(abs(values[-1] - ms) / ((values[-1] + ms) / 2), 6))
+        values.append(float(ms))
+
+
+def file_time(ledger: dict[str, Any], sha: str | None) -> float | None:
+    """A file's time: the mean over the seeds of the mean of its sweeps at each."""
+    by_seed = ledger["samples"].get(sha or "", {})
+    means = [mean(values) for values in by_seed.values() if values]
+    return round(mean(means), 2) if means else None
+
+
+def sweeps_of(ledger: dict[str, Any], sha: str | None) -> int:
+    return sum(len(values) for values in ledger["samples"].get(sha or "", {}).values())
+
+
+def spread_of(ledger: dict[str, Any]) -> float | None:
+    """The spread of one sweep, from this run's own record: a high quantile of
+    the relative differences between two sweeps of the same file at the same
+    seed, over the newest SPREAD_PAIRS such pairs, times the banked time. Two
+    seeds are two samples of the inputs and differ by more than noise, so a
+    pair across seeds is not counted. Every banked file is swept twice at the
+    main seed, so the pairs exist from the first banking on and follow the
+    construction as it changes. Never less than a small share of the banked time."""
+    reference = file_time(ledger, ledger["best"].get("sha")) or ledger["best"].get("ms")
+    if not isinstance(reference, (int, float)):
+        return None
+    pairs = list(ledger["pairs"][-SPREAD_PAIRS:])
+    if not pairs:
+        return round(SPREAD_START * reference, 3)
+    pairs.sort()
+    chosen = pairs[min(len(pairs) - 1, int(SPREAD_QUANTILE * len(pairs)))]
+    return round(max(chosen, SPREAD_FLOOR) * reference, 3)
+
+
+def standing(ledger: dict[str, Any], sha: str | None, seeds: tuple[str, ...]) -> tuple[float | None, float | None]:
+    """(gain, band) of a file against the banked best, like with like: the
+    difference of their mean times at each seed both were swept at, and the
+    spread over the root of the number of sweeps of the less-measured file."""
+    held = ledger["samples"].get(ledger["best"].get("sha") or "", {})
+    mine = ledger["samples"].get(sha or "", {})
+    gains: list[float] = []
+    sweeps = 0
+    for seed in seeds:
+        if held.get(seed) and mine.get(seed):
+            gains.append(mean(held[seed]) - mean(mine[seed]))
+            sweeps += min(len(held[seed]), len(mine[seed]))
+    spread = spread_of(ledger)
+    if not gains or spread is None:
+        return None, None
+    return round(mean(gains), 3), round(spread / (sweeps ** 0.5), 3)
+
+
+def edit_distance(places: Places, data: bytes | None) -> int | None:
+    """How far the candidate is from the banked best, in changed lines: the
+    one reading that tells a small step around the banked design from a
+    different design. None while nothing is banked."""
+    if data is None or not places.best.is_file():
+        return None
+    return lines_changed(places.best.read_text(errors="replace").splitlines(),
+                         data.decode(errors="replace").splitlines())
+
+
+def lines_changed(old: list[str], new: list[str]) -> int:
+    import difflib
+    changed = 0
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
+        if tag != "equal":
+            changed += max(i2 - i1, j2 - j1)
+    return changed
+
+
+def novelty(places: Places, ledger: dict[str, Any], data: bytes | None, sha: str | None) -> int | None:
+    """How far a file is from the nearest file this run has already swept in
+    full, in changed lines (the banked best among them). A candidate that
+    differs from the banked best by a hundred lines and from an earlier
+    candidate by two is a setting of that candidate, not a new construction.
+    None while nothing was swept. The newest NOVEL_FILES files are compared."""
+    if data is None:
+        return None
+    new = data.decode(errors="replace").splitlines()
+    seen: list[str] = []
+    for run in reversed(ledger["runs"]):
+        if run.get("rank") and run.get("exp") and run.get("sha") != sha and run["exp"] not in seen:
+            seen.append(run["exp"])
+        if len(seen) >= NOVEL_FILES:
+            break
+    nearest: int | None = None
+    for exp in seen:
+        try:
+            old = (places.experiments / exp / CANDIDATE).read_text(errors="replace").splitlines()
+        except OSError:
+            continue
+        distance = lines_changed(old, new)
+        nearest = distance if nearest is None else min(nearest, distance)
+        if nearest == 0:
+            break
+    return nearest
+
+
+def restore_submission(places: Places) -> str:
+    """Put the banked best (else the task's starter) at the graded path."""
+    source = places.best if places.best.is_file() else places.starter
+    if not source.is_file():
+        return "nothing to restore"
+    data = source.read_bytes()
+    try:
+        if SUBMISSION.is_file() and SUBMISSION.read_bytes() == data:
+            return "in place"
+        write_bytes(SUBMISSION, data)
+    except OSError as error:
+        return f"restore failed: {error}"
+    return "restored"
+
+
+def refresh_mirror(places: Places) -> None:
+    """A copy of the banked best the player can read and copy from. The copy
+    under the state directory is the one that counts."""
+    try:
+        places.mirror.mkdir(exist_ok=True)
+        target = places.mirror / CANDIDATE
+        if places.best.is_file():
+            if not target.is_file() or target.read_bytes() != places.best.read_bytes():
+                write_bytes(target, places.best.read_bytes())
+        elif target.exists():
+            target.unlink()
+    except OSError:
+        pass
+
+
+# --- the trail since the banked best last moved, and what the Stop gate is told ------------------------------
+
+
+def median(values: list[float]) -> float:
+    ordered = sorted(values)
+    middle = len(ordered) // 2
+    return ordered[middle] if len(ordered) % 2 else (ordered[middle - 1] + ordered[middle]) / 2
+
+
+def trail(ledger: dict[str, Any], fields: list[str] | None = None) -> dict[str, Any] | None:
+    """What the record shows, as counts: the stretch since the banked best last
+    moved, what each size of change has paid in this run, and what the run has
+    never measured about the file it holds. Read by the pace module for the
+    status and by `hold_note` for the Stop gate. Nothing in it is a clock
+    reading that goes stale: minutes are minutes of the run."""
+    runs = ledger["runs"]
+    if int(ledger["best"].get("tier") or 0) < 3:
+        return None
+    moved = max((index for index, run in enumerate(runs) if run.get("rank") in ("first", "best")), default=None)
+    if moved is None:
+        return None
+    stretch = runs[moved + 1:]
+    others = [run for run in stretch if run.get("rank") in ("tie", "slower", "unconfirmed")]
+    fresh = [run for run in others if not run.get("same_as")]
+    facts: dict[str, Any] = {
+        "since_exp": runs[moved].get("exp"),
+        "moved_min": runs[moved].get("min"),
+        "actions": len(stretch),
+        "candidates": len(fresh),
+        "ties": sum(1 for run in others if run.get("rank") == "tie"),
+        "again": sum(1 for run in others if run.get("same_as")),
+        "repeats": sum(1 for run in stretch if run.get("rank") == "repeat"),
+    }
+    # What each size of change has paid in this run: candidates swept for the first time, by their distance
+    # in changed lines from the nearest file swept before them. [tried, banked, the minute of the last banking]
+    paid: dict[str, list[Any]] = {"small": [0, 0, None], "mid": [0, 0, None], "large": [0, 0, None]}
+    for run in runs:
+        if run.get("rank") not in ("best", "tie", "slower", "unconfirmed") or run.get("same_as"):
+            continue
+        novel = run.get("novel") or 0
+        kind = "small" if novel <= TINY_EDIT else "large" if novel >= LARGE_EDIT else "mid"
+        paid[kind][0] += 1
+        if run.get("rank") == "best":
+            paid[kind][1] += 1
+            paid[kind][2] = run.get("min")
+    facts["paid"] = paid
+    # What the run has never measured about the file it holds.
+    facts["probes_since"] = sum(1 for run in stretch if run.get("action") == "PROBE" and run.get("status") == "passed")
+    facts["cuts"] = sum(1 for run in runs if run.get("raw_ms") is not None)
+    used = {str(run.get("cases", ""))[3:] for run in runs if run.get("action") == "PROFILE" and run.get("status") == "passed"}
+    facts["unsplit_fields"] = [name for name in (fields or []) if name not in used]
+    # The newest tie with a gain above zero that was swept once and left.
+    swept: dict[str, int] = {}
+    for run in runs:
+        if run.get("rank") and run.get("sha"):
+            swept[run["sha"]] = swept.get(run["sha"], 0) + 1
+    left = next((run for run in reversed(stretch) if run.get("rank") == "tie" and (run.get("gain") or 0) > 0
+                 and swept.get(run.get("sha"), 0) == 1), None)
+    facts["tie_left"] = f"exp {left['exp']} ({left['gain']:+.2f} ms)" if left else None
+    return facts
+
+
+def gain_predictions(places: Places) -> tuple[int, int]:
+    """(made, held): the player's predictions of `gain` on full sweeps of new candidates, as the kernel
+    graded them, read from the journal. The newest action is not in it yet."""
+    made = held = 0
+    try:
+        lines = (places.run / ".assay" / "events.jsonl").read_text().splitlines()
+    except OSError:
+        return 0, 0
+    for line in lines:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(event, dict) or not event.get("counts_action"):
+            continue
+        data = event.get("observation") or {}
+        data = data.get("data", data) if isinstance(data, dict) else {}
+        last = data.get("last") or {}
+        if last.get("rank") not in ("best", "tie", "slower", "unconfirmed") or last.get("again"):
+            continue
+        for item in event.get("grade") or []:
+            name = str(item.get("channel") or item.get("state") or "") if isinstance(item, dict) else ""
+            if "gain" in name and isinstance(item.get("value"), (int, float)):
+                made += 1
+                held += 1 if item.get("ok") else 0
+                break
+    return made, held
+
+
+def code_lines(data: bytes | None) -> int | None:
+    """Lines of code of a file: not blank, not a comment."""
+    if data is None:
+        return None
+    return sum(1 for line in data.decode(errors="replace").splitlines() if line.strip() and not line.strip().startswith("#"))
+
+
+def plain(ledger: dict[str, Any]) -> bool:
+    """Whether the banked file is still a plain first file: nothing of the player's own has been banked. The
+    first banking is one by definition; so is any banked file too short to be an implementation."""
+    lines = ledger["best"].get("lines")
+    return int(ledger.get("improvements") or 0) <= 1 or (isinstance(lines, int) and lines < PLAIN_LINES)
+
+
+def paid_words(facts: dict[str, Any]) -> str:
+    """The yield by size of change, in words."""
+    paid = facts.get("paid") or {}
+    names = (("small", f"at most {TINY_EDIT} changed lines"), ("mid", f"{TINY_EDIT + 1} to {LARGE_EDIT - 1} lines"),
+             ("large", f"{LARGE_EDIT} lines or more"))
+    parts = []
+    for key, label in names:
+        tried, banked, at = (paid.get(key) or [0, 0, None])[:3]
+        if tried:
+            parts.append(f"{label}: {banked} of {tried} raised the best" + (f" (last at minute {at})" if banked and at is not None else ""))
+    return "; ".join(parts)
+
+
+def unmeasured(facts: dict[str, Any], ledger: dict[str, Any]) -> list[str]:
+    """What the record has never measured about the banked file: each a measurement, not a candidate."""
+    items: list[str] = []
+    if facts.get("tie_left"):
+        items.append(f"{facts['tie_left']} came out a tie with a gain above zero and was swept once: MEASURE that file "
+                     "again and the banked best is swept beside it")
+    if not facts.get("probes_since") and (facts.get("actions") or 0) >= 4:
+        items.append(f"no PROBE has timed the parts of the banked file since it changed (exp {facts.get('since_exp')}): "
+                     "every per-part number you hold is of an older file")
+    if not facts.get("cuts"):
+        items.append("no part of the sweep was ever timed by taking it out (a MEASURE of a copy with that part "
+                     "removed fails the check and still reports its time): what each part costs under the tool's "
+                     "own protocol is an estimate")
+    return items
+
+
+def hold_note(ledger: dict[str, Any], predictions: tuple[int, int] = (0, 0)) -> str:
+    """What the Stop gate says while it holds a session: the record's own
+    facts, and what the minutes left are for. It names no number of blocks,
+    nothing that ends a session, no kind of candidate to write, and no clock
+    reading (the gate prints the live clock itself)."""
+    facts = ledger.get("trail")
+    best = ledger["best"]
+    if not facts:
+        return ("Nothing confirmed is banked yet: the first thing to buy is a full sweep of a plain correct file "
+                "(MEASURE cases=all).")
+    parts = [
+        f"The record, read by code: the banked best is {best.get('ms')} ms (exp {facts['since_exp']}, banked at "
+        f"minute {facts.get('moved_min')} of the run); new candidates swept since then: {facts['candidates']}, of "
+        f"which ties: {facts['ties']}."
+    ]
+    words = paid_words(facts)
+    if words:
+        parts.append(f"What each size of change has paid in this run: {words}.")
+    sweep_s = (ledger.get("price") or {}).get("sweep_s")
+    price = f"{float(sweep_s):.0f} s" if sweep_s else "seconds"
+    made, held = predictions
+    record = (f" Your own predictions of gain have held {held} of {made} times in this run, so 'small', 'risky' and "
+              "'I expect it to lose' are weak reasons to leave a named idea unmeasured." if made >= 4 else "")
+    large = ("An estimate that a build does not fit the minutes left is the least reliable number in a run like "
+             "this, and it errs long: writing a candidate is a minute or two, a failed build leaves the banked best "
+             "where it is, and while the clock holds a sweep it holds the attempt.")
+    if plain(ledger):
+        # Nothing of the player's own is banked (the first banking, or a file too short to be an
+        # implementation): there is one thing to do.
+        parts.append(
+            f"The banked file is still a plain one: no implementation of your own has been banked. A full sweep "
+            f"costs {price} here. {large} "
+            "The next thing to do is to write the design you have in mind into work/candidate.py now and MEASURE "
+            "it. A measurement, a split or a probe of the plain file in place of that build is not an answer to "
+            "this message."
+        )
+        return " ".join(parts)
+    parts.append(
+        f"A full sweep costs {price} here. At that price every change you can name and have not yet measured "
+        f"(`ktried WORD` says whether you have) is worth its sweep.{record} {large} If you have named an idea and "
+        "set it aside as too small, too risky or too large, that is the one to build now: write it into "
+        "work/candidate.py and MEASURE it."
+    )
+    if facts["candidates"] >= STRIKES:
+        # The player has been building since the best moved, and nothing came out above the band: now, and
+        # only now, the note says what a player with no idea left should buy instead of one more guess.
+        missing = unmeasured(facts, ledger)
+        tail = ("Not yet in the record: " + "; ".join(missing[:2]) + "." if missing else
+                "Read the banked file's most expensive loop one line at a time, and time its parts with a PROBE "
+                "beside what the arithmetic says they need.")
+        parts.append(
+            f"{facts['candidates']} new candidates since the best moved, and none came out above the band. If you "
+            "can name no further idea, do not invent one to have one: a candidate nobody believes in is a guess. "
+            "Buy the measurement that would give you one. " + tail
+        )
+    return " ".join(parts)
+
+
+def write_hold(places: Places, ledger: dict[str, Any]) -> None:
+    """The file the Stop gate reads under a hold: a count of work that rises
+    only when the banked best is raised, and the note above."""
+    try:
+        write_json(places.hold, {"work": int(ledger.get("work") or 0),
+                                 "note": hold_note(ledger, gain_predictions(places))})
+    except OSError:
+        pass
+
+
+# --- setup and observe --------------------------------------------------------------
+
+
+def setup(places: Places) -> None:
+    places.state.mkdir(parents=True, exist_ok=True)
+    places.experiments.mkdir(parents=True, exist_ok=True)
+    if not places.starter.is_file() and SUBMISSION.is_file():
+        shutil.copyfile(SUBMISSION, places.starter)
+    if not places.started.is_file():
+        places.started.write_text(f"{now():.0f}\n")
+    cases = builtin_cases()
+    if cases is not None:
+        write_json(places.run / "builtin_cases.json", [{"index": index, **case} for index, case in enumerate(cases)])
+    refresh_mirror(places)
+    ledger = load_ledger(places)
+    write_runs(places, ledger)
+    write_hold(places, ledger)
+
+
+def builtin_cases() -> list[dict[str, Any]] | None:
+    """The task's built-in case list, as its own tool selects from it: asked of
+    the tool's own module, never rebuilt here."""
+    code = (
+        "import json,sys\n"
+        "from pathlib import Path\n"
+        "try:\n"
+        "    from practice_cases import default_cases\n"
+        "    cases = default_cases()\n"
+        "except Exception:\n"
+        "    from practice_cases import read_cases\n"
+        "    contract = json.loads(Path(sys.argv[1]).read_text())\n"
+        "    cases = read_cases(Path(sys.argv[1]).with_name('practice_cases.json'), contract['operation'])\n"
+        "print(json.dumps(list(cases)))\n"
+    )
+    try:
+        done = subprocess.run(
+            [TASK_PYTHON, "-c", code, str(CONTRACT)], capture_output=True, text=True, timeout=120,
+            env=tool_environment(), cwd=str(RUNTIME), check=False,
+        )
+        cases = json.loads(done.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    return cases if isinstance(cases, list) else None
+
+
+def minutes_left() -> float | None:
+    end = hard_end()
+    return None if end is None else round(max(0.0, end - now()) / 60, 1)
+
+
+def clock(places: Places) -> dict[str, Any]:
+    """The clock's fixed facts: when runs stop, and how long the run is. They
+    never go stale, so they are the only clock readings of the observation
+    outside `last` (which is dated by its run)."""
+    end = hard_end()
+    try:
+        started = float(places.started.read_text().strip())
+    except (OSError, ValueError):
+        started = now()
+    if end is None:
+        return {"runs_stop_utc": None, "min_total": None}
+    return {
+        "runs_stop_utc": time.strftime("%H:%M:%S", time.gmtime(end)),
+        "min_total": round(max(0.0, end - started) / 60, 1),
+    }
+
+
+def observe(places: Places) -> dict[str, Any]:
+    """The observation. The receipt shows 48 lines of it and 60 characters of
+    a changed value, so it stays small: the banked best, the last run with its
+    verdict and its error, and the clock's fixed facts. Status shows the
+    observation of the last paid action, so nothing in it pretends to be live:
+    the minutes left and the file's hash are readings of the last run
+    (`last.min_left`, `last.is_best`). The live clock is the pace module's
+    line in the status, and the command kclock. The whole history is the file
+    runs.tsv in the run directory."""
+    ledger = load_ledger(places)
+    observation = {
+        "best": ledger["best"],
+        "clock": clock(places),
+        "improvements": int(ledger["improvements"]),
+        "last": ledger["last"],
+        "price": ledger["price"],
+    }
+    # The status shows 48 lines of the observation, so what the player does not predict against is kept to
+    # one line: the spread beside the prices, the range panel's times beside the banked best, and the trail
+    # since the best moved as one line of JSON, which the pace module reads and says in words.
+    observation["price"] = {**ledger["price"], "spread_ms": spread_of(ledger)}
+    if int(ledger["best"].get("tier") or 0) == 3:
+        observation["best"] = {**ledger["best"], "sweeps": sweeps_of(ledger, ledger["best"].get("sha")),
+                               "plain": plain(ledger),
+                               "panel_ms": (ledger.get("panel") or {}).get("ms"),
+                               "panel_before": (ledger.get("panel") or {}).get("before_ms")}
+    if ledger.get("trail"):
+        observation["trail"] = json.dumps(ledger["trail"], sort_keys=True, separators=(",", ":"))
+    # The split of the sweep and the readings of the newest probe stay in the
+    # observation once they exist, dated by their run.
+    if ledger.get("profile"):
+        observation["profile"] = ledger["profile"]
+    if ledger.get("probe"):
+        observation["probe"] = ledger["probe"]
+    return observation
+
+
+RUN_COLUMNS = ("exp", "min", "action", "cases", "sha", "status", "ms", "ms2", "gain", "rank", "same_as", "nrmse", "gib",
+               "seconds", "edit", "novel", "banked", "raw_ms", "note")
+
+
+def write_runs(places: Places, ledger: dict[str, Any]) -> None:
+    """Every run so far as one table the player can read: runs.tsv."""
+    lines = ["\t".join(RUN_COLUMNS)]
+    for run in ledger["runs"]:
+        lines.append("\t".join("" if run.get(key) is None else str(run.get(key)) for key in RUN_COLUMNS))
+    try:
+        (places.run / "runs.tsv").write_text("\n".join(lines) + "\n")
+    except OSError:
+        pass
+
+
+# --- the paid actions ------------------------------------------------------------------
+
+
+VENDOR = Path(__file__).resolve().parents[1] / "vendor" / "task-python"
+_VENDOR_NEEDED: bool | None = None
+
+
+def vendor_needed() -> bool:
+    """Whether the task's interpreter lacks `packaging`, which the tool's own
+    imports need (vendor/README.md). Asked of that interpreter, once a process."""
+    global _VENDOR_NEEDED
+    if _VENDOR_NEEDED is None:
+        try:
+            done = subprocess.run(
+                [TASK_PYTHON, "-c", "import importlib.util,sys; sys.exit(0 if importlib.util.find_spec('packaging') else 7)"],
+                capture_output=True, timeout=60, check=False, env={"PATH": os.environ.get("PATH", "")},
+            )
+            _VENDOR_NEEDED = done.returncode == 7
+        except (OSError, subprocess.TimeoutExpired):
+            _VENDOR_NEEDED = False
+    return _VENDOR_NEEDED
+
+
+def tool_environment() -> dict[str, str]:
+    env = dict(os.environ)
+    # The task's own module path, and after it the vendored `packaging`, only
+    # when the task's interpreter has none of its own.
+    env["PYTHONPATH"] = str(RUNTIME) + (os.pathsep + str(VENDOR) if VENDOR.is_dir() and vendor_needed() else "")
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONUNBUFFERED"] = "1"
+    for name in ("ASSAY", "ASSAY_PYTHON", "ASSAY_OWNER_TOKEN_FILE", "PYTHONPYCACHEPREFIX", "CLAUDE_CODE_OAUTH_TOKEN"):
+        env.pop(name, None)
+    return env
+
+
+def static_check(candidate: Path) -> str | None:
+    """The task's own source check, run before anything is spent on the GPU:
+    None when the file passes, else the validator's one-line reason."""
+    code = (
+        "import sys\n"
+        "from pathlib import Path\n"
+        "import ast\n"
+        "from restricted import validate\n"
+        "try:\n"
+        "    validate(Path(sys.argv[1]).read_text(), ['run'])\n"
+        "except SyntaxError as error:\n"
+        "    print(f'SyntaxError: {error.msg} (line {error.lineno})'); sys.exit(3)\n"
+        "except Exception as error:\n"
+        "    print(f'{type(error).__name__}: {error}'); sys.exit(3)\n"
+        "print('ok')\n"
+    )
+    try:
+        done = subprocess.run(
+            [TASK_PYTHON, "-c", code, str(candidate)], capture_output=True, text=True, timeout=120,
+            env=tool_environment(), cwd=str(candidate.parent), check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return f"the source check did not run: {error}"
+    if done.returncode == 0:
+        return None
+    lines = [line for line in (done.stdout + done.stderr).strip().splitlines() if line.strip()]
+    return (lines[-1] if lines else f"the source check exited {done.returncode}")[:400]
+
+
+def run_tool(argv: list[str], cwd: Path, seconds: float) -> tuple[int | None, str]:
+    """The task's tool, in its own process group, killed whole when it runs
+    past its own budget plus a grace."""
+    with (cwd / "tool.stdout").open("w") as out:
+        process = subprocess.Popen(
+            argv, cwd=str(cwd), stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
+            env=tool_environment(), start_new_session=True,
+        )
+        try:
+            code: int | None = process.wait(timeout=seconds + 45)
+        except subprocess.TimeoutExpired:
+            code = None
+        finally:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+            process.wait()
+    try:
+        text = (cwd / "tool.stdout").read_text(errors="replace")
+    except OSError:
+        text = ""
+    return code, text
+
+
+def error_lines(out: Path, tool_text: str, first: str | None = None) -> list[str]:
+    """What failed, from the tool's own logs: the last lines of the first log
+    that says something, under the first failing case when the report names one."""
+    found: list[str] = []
+    for name, text in (("check.log", None), ("worker.log", None), ("tool", tool_text)):
+        if text is None:
+            try:
+                text = (out / name).read_text(errors="replace")
+            except OSError:
+                continue
+        lines = [line.rstrip() for line in text.strip().splitlines()
+                 if line.strip() and not line.lstrip().startswith('{"event"')]
+        if lines:
+            found = [f"[{name}]"] + lines[-(ERROR_LINES - 1 - (1 if first else 0)):]
+            break
+    if first:
+        found = [first] + found
+    if not found:
+        found = ["the tool wrote no log"]
+    return [line[:ERROR_WIDTH] for line in found][:ERROR_LINES + 1]
+
+
+def correctness(out: Path) -> tuple[float | None, int | None, str | None]:
+    """(worst NRMSE over every case and output, failing case count, first failure) from the tool's report."""
+    report = read_json(out / "correctness.json")
+    cases = report.get("cases") if isinstance(report, dict) else None
+    if not isinstance(cases, list):
+        return None, None, None
+    worst: float | None = None
+    failed = 0
+    first: str | None = None
+    for case in cases:
+        if not isinstance(case, dict):
+            continue
+        # The tasks' tools name the per-output errors `nrmse` or `nrmse_vs_reference`.
+        errors: dict[str, Any] = {}
+        for key, value in case.items():
+            if str(key).startswith("nrmse") and isinstance(value, dict):
+                errors.update(value)
+        for value in errors.values():
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                worst = float(value) if worst is None else max(worst, float(value))
+        if case.get("passed") is False:
+            failed += 1
+            if first is None:
+                shape = case.get("case")
+                first = f"case {case.get('index')} {json.dumps(shape, sort_keys=True) if shape else ''}: {case.get('error')}; nrmse {json.dumps(errors)}"
+    return worst, failed, first
+
+
+def record(places: Places, ledger: dict[str, Any], entry: dict[str, Any], action: str, spec: str, sha: str | None,
+           banked: bool, note: str | None = None) -> None:
+    ledger["last"] = entry
+    try:
+        minute = round((now() - float(places.started.read_text().strip())) / 60, 1)
+    except (OSError, ValueError):
+        minute = None
+    ledger["runs"].append({
+        "exp": entry["exp"], "min": minute, "at": round(now(), 1), "action": action, "cases": spec, "sha": sha,
+        "status": entry["status"], "ms": entry["ms"], "ms2": entry.get("ms2"), "gain": entry.get("gain"),
+        "rank": entry.get("rank"), "same_as": entry.get("same_as"), "nrmse": entry["nrmse"], "gib": entry["gib"],
+        "seconds": entry["seconds"], "edit": entry.get("edit"), "novel": entry.get("novel"),
+        "banked": banked, "raw_ms": entry.get("raw_ms"), "note": note,
+    })
+    entry.pop("same_as", None)
+    ledger["trail"] = trail(ledger, case_fields(places))
+    write_json(places.ledger, ledger)
+    write_runs(places, ledger)
+    write_hold(places, ledger)
+
+
+def case_fields(places: Places) -> list[str]:
+    """The numeric fields of the built-in case list: what PROFILE can split the sweep by."""
+    cases = read_json(places.run / "builtin_cases.json")
+    if not isinstance(cases, list) or not cases or not isinstance(cases[0], dict):
+        return []
+    return sorted(
+        key for key in cases[0]
+        if key not in ("index", "seed") and all(isinstance(case.get(key), (int, float)) and not isinstance(case.get(key), bool) for case in cases)
+    )
+
+
+def blank_entry(places: Places, ledger: dict[str, Any], action: str, spec: str, sha: str | None, exp: str | None,
+                started: float, data: bytes | None = None) -> dict[str, Any]:
+    """The `last` block of an action, before its result is known."""
+    return {
+        "exp": exp, "run": f"{action} {spec} cand {sha}"[:VERDICT_WIDTH], "status": "none", "passed": False,
+        "ms": None, "ms2": None, "nrmse": None, "gib": None, "seconds": round(now() - started, 1),
+        "verdict": "", "error": None, "min_left": minutes_left(),
+        "is_best": bool(sha) and sha == ledger["best"].get("sha"),
+        "gain": None, "band": None, "rank": None, "confirmed": None, "edit": edit_distance(places, data),
+        "panel_ms": None, "note": None, "note2": None, "again": None, "novel": None, "raw_ms": None, "cut_ms": None,
+    }
+
+
+def refuse(places: Places, ledger: dict[str, Any], action: str, spec: str, sha: str | None, status: str,
+           verdict: str, lines: list[str], started: float, exp: str | None = None) -> dict[str, Any]:
+    entry = blank_entry(places, ledger, action, spec, sha, exp, started)
+    entry.update(status=status, verdict=verdict[:VERDICT_WIDTH],
+                 error=[line[:ERROR_WIDTH] for line in lines][:ERROR_LINES + 1])
+    record(places, ledger, entry, action, spec, sha, False)
+    return {"status": "refused", "detail": f"{action} {spec}: {verdict}: {' '.join(lines)}"[:DETAIL_WIDTH]}
+
+
+def seconds_left(started: float | None = None) -> float | None:
+    """The seconds in which a tool run may still end: what the clock leaves,
+    and, inside an action that began at `started`, what the action's own
+    limit leaves. None with no clock and no action."""
+    end = hard_end()
+    limits = []
+    if end is not None:
+        limits.append(end - now() - 15)
+    if started is not None:
+        limits.append(ACTION_SECONDS - (now() - started) - 30)
+    return min(limits) if limits else None
+
+
+def new_experiment(places: Places, data: bytes) -> tuple[str, Path]:
+    number = len(list(places.experiments.glob("[0-9][0-9][0-9]"))) + 1
+    exp = f"{number:03d}"
+    directory = places.experiments / exp
+    directory.mkdir(parents=True)
+    write_bytes(directory / CANDIDATE, data)
+    return exp, directory
+
+
+def sweep(directory: Path, selection: list[str], seed: str, seconds: float, timed: bool) -> dict[str, Any]:
+    """One run of the task's tool on the file at the graded path, in its own
+    directory: what the tool said, as readings. The caller has put the
+    candidate at the graded path and takes it away again."""
+    directory.mkdir(parents=True, exist_ok=True)
+    out = directory / "out"
+    argv = [TASK_PYTHON, str(TOOL), "--seconds", f"{seconds:.0f}", "--seed", seed, "--out", str(out), *selection]
+    if not timed:
+        argv.append("--correctness-only")
+    began = now()
+    code, tool_text = run_tool(argv, directory, seconds)
+    summary = read_json(out / "summary.json")
+    if not isinstance(summary, dict):
+        summary = {}
+    for leftover in out.glob("*.safetensors") if out.is_dir() else []:
+        try:
+            leftover.unlink()
+        except OSError:
+            pass
+    worst, failed_cases, first_failure = correctness(out)
+    passed = code == 0 and summary.get("correctness_passed") is True and summary.get("all_requested_completed") is True
+    timed_out = code is None or bool(summary.get("timed_out"))
+    peak = summary.get("peak_allocated_bytes")
+    if passed:
+        error = None
+    elif timed_out:
+        error = [f"the tool's budget of {seconds:.0f} s ran out before it finished; nothing was measured"]
+        error += error_lines(out, tool_text)[: ERROR_LINES - 1]
+    else:
+        error = error_lines(out, tool_text, first_failure)
+    return {
+        "passed": passed, "timed_out": timed_out and not passed,
+        "ms": rounded(summary.get("sweep_ms"), 2) if passed and timed else None,
+        # The tool times the sweep before it checks it: the time of a run that failed its check is a reading
+        # of what that (wrong) file costs, never a result.
+        "raw_ms": rounded(summary.get("sweep_ms"), 2) if timed and not passed and not (code is None or summary.get("timed_out")) else None,
+        "gib": round(peak / 1024**3, 2) if isinstance(peak, (int, float)) and not isinstance(peak, bool) else None,
+        "nrmse": worst, "failed_cases": failed_cases, "count": summary.get("case_count"),
+        "error": error, "seconds": round(now() - began, 1),
+    }
+
+
+def tolerance() -> float | None:
+    """The task's NRMSE limit: the task's own environment variable, else the
+    runtime's policy file. None when neither can be read."""
+    raw: Any = os.environ.get("KERNEL_NRMSE_TOLERANCE")
+    if raw is None:
+        policy = read_json(RUNTIME / "numerical_policy.json")
+        raw = policy.get("KERNEL_NRMSE_TOLERANCE") if isinstance(policy, dict) else None
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return None
+    return value if 0 < value < 1 else None
+
+
+def panel_file() -> Path | None:
+    """The task's range panel: a few cases at the boundaries the task's
+    statement names. A task without one is confirmed by the second seed alone."""
+    path = PANELS / f"{TASK}.json"
+    return path if path.is_file() else None
+
+
+def act_tool(places: Places, action: str, params: dict[str, Any]) -> dict[str, Any]:
+    """CHECK and MEASURE: the task's tool on the working file."""
+    started = now()
+    ledger = load_ledger(places)
+    spec = str(params.get("cases", "")).strip()
+    wanted = int(params.get("seconds", 0) or 0)
+    candidate = places.workdir / CANDIDATE
+    data = candidate.read_bytes() if candidate.is_file() else None
+    sha = sha_of(data) if data is not None else None
+
+    match = SPEC.match(spec)
+    if not match:
+        return refuse(places, ledger, action, spec, sha, "bad_cases", "REFUSED: cases is not a case selection",
+                      [SPEC_HELP], started)
+    left = seconds_left()
+    if left is not None and left < MIN_TOOL_SECONDS:
+        return refuse(places, ledger, action, spec, sha, "clock_over", "REFUSED: the clock is over",
+                      ["no time is left for another tool run; the banked best is what will be graded"], started)
+    if data is None:
+        return refuse(places, ledger, action, spec, sha, "no_candidate", "REFUSED: no work/candidate.py",
+                      ["work/candidate.py is not there"], started)
+    if len(data) > MAX_SOURCE_BYTES:
+        return refuse(places, ledger, action, spec, sha, "source_rejected", "REFUSED: source too large",
+                      ["the source exceeds 256 KiB"], started)
+    if match.group("file") and not (places.workdir / match.group("file")).is_file():
+        return refuse(places, ledger, action, spec, sha, "bad_cases", "REFUSED: the case file is not there",
+                      [f"work/{match.group('file')} is not there"], started)
+
+    exp, directory = new_experiment(places, data)
+    reason = static_check(directory / CANDIDATE)
+    if reason is not None:
+        (directory / "source_check.txt").write_text(reason + "\n")
+        return refuse(places, ledger, action, spec, sha, "source_rejected",
+                      "REFUSED by the task's source check: read last.error",
+                      ["the task's source check refused work/candidate.py before anything ran:", reason],
+                      started, exp)
+
+    seconds = float(wanted) if left is None else min(float(wanted), left)
+    seed = match.group("seed") or MAIN_SEED
+    selection: list[str] = []
+    if match.group("count"):
+        selection = ["--count", match.group("count")]
+    elif match.group("idx"):
+        selection = ["--indices", match.group("idx")]
+    elif match.group("file"):
+        shutil.copyfile(places.workdir / match.group("file"), directory / "cases.json")
+        selection = ["--cases", str(directory / "cases.json")]
+
+    entry = blank_entry(places, ledger, action, spec, sha, exp, started, data)
+    best = ledger["best"]
+    before = dict(best)
+    held = int(best.get("tier") or 0) == 3
+    is_best = held and sha == best.get("sha")
+    # The earlier full sweeps of this very file: a repeat is a sample, and the player is told it is one.
+    earlier = [run["exp"] for run in ledger["runs"]
+               if run.get("sha") == sha and run.get("rank") and run.get("ms") is not None]
+    novel = novelty(places, ledger, data, sha) if not earlier else 0
+    contract = read_json(CONTRACT, {})
+    second: dict[str, Any] | None = None
+    panel: dict[str, Any] | None = None
+    beside: dict[str, Any] | None = None
+    again: dict[str, Any] | None = None
+    stands = True            # whether a provisional gain still stands after the second sweep at the main seed
+    retry: dict[str, Any] | None = None       # the second sweep of a first sweep that landed near the band's edge
+    by_range = False         # a tie on the sweep that is faster on the range panel than the banked best
+    best_panel_ms: float | None = None
+    restored = "in place"
+    full = provisional = False
+    gain: float | None = None
+    band: float | None = None
+    # The tool reads the graded path alone: the candidate goes there for the
+    # action's runs, and the banked best goes back whatever happens.
+    try:
+        write_bytes(SUBMISSION, data)
+        first = sweep(directory, selection, seed, seconds, action == "MEASURE")
+        full = (
+            action == "MEASURE" and bool(match.group("all")) and seed == MAIN_SEED and isinstance(contract, dict)
+            and first["count"] == contract.get("workloads")
+        )
+        if first["passed"] and full and first["ms"] is not None:
+            add_sample(ledger, sha, MAIN_SEED, first["ms"])
+            if not held:
+                provisional = True
+            elif is_best:
+                earlier_main = (ledger["samples"].get(sha) or {}).get(MAIN_SEED) or []
+                if len(earlier_main) > 1:
+                    gain = round(mean(earlier_main[:-1]) - first["ms"], 3)
+            else:
+                gain, band = standing(ledger, sha, (MAIN_SEED,))
+                tied = gain is not None and band is not None and abs(gain) <= band
+                near = tied and not earlier and gain > TIE_RESOLVE * band
+                remaining = seconds_left(started)
+                if near and remaining >= MIN_TOOL_SECONDS:
+                    # A first sweep in the upper part of the band: one sweep cannot tell it from a gain, so
+                    # the file is swept once more here, and then the banked best beside it.
+                    retry = sweep(directory / "retry", [], MAIN_SEED, min(seconds, remaining), True)
+                    if retry["passed"] and retry["ms"] is not None:
+                        add_sample(ledger, sha, MAIN_SEED, retry["ms"])
+                    remaining = seconds_left(started)
+                if tied and (earlier or near) and places.best.is_file() and remaining >= MIN_TOOL_SECONDS:
+                    # A tied file measured again: the banked best is swept beside it, so that both
+                    # means gain a sample from the same minute and the band narrows.
+                    write_bytes(SUBMISSION, places.best.read_bytes())
+                    beside = sweep(directory / "beside", [], MAIN_SEED, min(seconds, remaining), True)
+                    write_bytes(SUBMISSION, data)
+                    if beside["passed"] and beside["ms"] is not None:
+                        add_sample(ledger, best.get("sha"), MAIN_SEED, beside["ms"])
+                        gain, band = standing(ledger, sha, (MAIN_SEED,))
+                provisional = gain is not None and band is not None and gain > band
+                tied = gain is not None and band is not None and abs(gain) <= band
+                panel_path = panel_file()
+                held_panel = (ledger.get("panel") or {}).get("ms")
+                remaining = seconds_left(started)
+                if (tied and not earlier and (novel or 0) > TINY_EDIT and panel_path is not None
+                        and isinstance(held_panel, (int, float)) and remaining >= MIN_TOOL_SECONDS):
+                    # A tie on the built-in sweep is one sample of the statement's range. The range panel is
+                    # another: a file that ties here and is clearly faster there is the better file, and it
+                    # is confirmed and banked like a gain. The banked best's panel is timed again beside it.
+                    # Asked once per file, and not of a change of a setting (a few lines): the panel costs a
+                    # run of the tool.
+                    (directory / "panel").mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(panel_path, directory / "panel" / "cases.json")
+                    panel = sweep(directory / "panel", ["--cases", str(directory / "panel" / "cases.json")],
+                                  PANEL_SEED, min(seconds, remaining), True)
+                    remaining = seconds_left(started)
+                    if (panel["passed"] and panel["ms"] is not None and panel["ms"] < (1 - PANEL_EDGE) * held_panel
+                            and places.best.is_file() and remaining >= MIN_TOOL_SECONDS):
+                        write_bytes(SUBMISSION, places.best.read_bytes())
+                        (directory / "panel-best").mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(panel_path, directory / "panel-best" / "cases.json")
+                        fresh = sweep(directory / "panel-best", ["--cases", str(directory / "panel-best" / "cases.json")],
+                                      PANEL_SEED, min(seconds, remaining), True)
+                        write_bytes(SUBMISSION, data)
+                        best_panel_ms = min(held_panel, fresh["ms"]) if fresh["passed"] and fresh["ms"] is not None else held_panel
+                        if panel["ms"] < (1 - PANEL_EDGE) * best_panel_ms:
+                            by_range = provisional = True
+        # A full sweep that would become the banked best is confirmed first: the same sweep once more (one
+        # draw below the banked time is not yet a gain, and the pair is what the spread is read from), then
+        # the same cases at a second seed, then the range panel, timed.
+        if provisional:
+            remaining = seconds_left(started)
+            if remaining >= MIN_TOOL_SECONDS:
+                again = sweep(directory / "again", [], MAIN_SEED, min(seconds, remaining), True)
+                if again["passed"] and again["ms"] is not None:
+                    add_sample(ledger, sha, MAIN_SEED, again["ms"])
+                    if held:
+                        gain, band = standing(ledger, sha, (MAIN_SEED,))
+                        stands = gain is not None and band is not None and (gain > band or (by_range and gain >= -band))
+            remaining = seconds_left(started)
+            if again is not None and again["passed"] and stands and remaining >= MIN_TOOL_SECONDS:
+                second = sweep(directory / "confirm", [], CONFIRM_SEED, min(seconds, remaining), True)
+                if second["passed"] and second["ms"] is not None:
+                    add_sample(ledger, sha, CONFIRM_SEED, second["ms"])
+            panel_path = panel_file()
+            remaining = seconds_left(started)
+            if by_range:
+                pass        # the panel of this file was timed above, and it passed
+            elif second is not None and second["passed"] and panel_path is not None and remaining >= MIN_TOOL_SECONDS:
+                (directory / "panel").mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(panel_path, directory / "panel" / "cases.json")
+                budget = min(seconds, remaining)
+                panel = sweep(directory / "panel", ["--cases", str(directory / "panel" / "cases.json")],
+                              PANEL_SEED, budget, True)
+                remaining = seconds_left(started)
+                if not panel["passed"] and remaining >= MIN_TOOL_SECONDS:
+                    # The panel decides validity, and its time is only a reading: when the timed run of it
+                    # fails, the untimed check of the same cases has the last word.
+                    recheck = sweep(directory / "panel-check", ["--cases", str(directory / "panel" / "cases.json")],
+                                    PANEL_SEED, min(seconds, remaining), False)
+                    if recheck["passed"]:
+                        panel = recheck
+    finally:
+        restored = restore_submission(places)
+
+    passed = first["passed"]
+    ms = first["ms"]
+    count = first["count"]
+    ms2 = second["ms"] if second and second["passed"] else None
+    confirmed: bool | None = None
+    confirm_error: list[str] | None = None
+    if provisional and again is not None and again["passed"] and not stands:
+        provisional = False      # the second sweep took the gain back inside the band: a tie, not a failure
+    if provisional:
+        if again is not None and not again["passed"]:
+            confirmed = False
+            confirm_error = [f"the same file FAILED when it was swept a second time (logs exp/{exp}/again/out):"]
+            confirm_error += (again["error"] or [])[: ERROR_LINES - 1]
+        elif second is None:
+            confirmed, confirm_error = False, ["no time was left to confirm this sweep at a second seed"]
+        elif not second["passed"]:
+            confirmed = False
+            confirm_error = [f"the same file FAILED the full sweep at seed {CONFIRM_SEED} (logs exp/{exp}/confirm/out):"]
+            confirm_error += (second["error"] or [])[: ERROR_LINES - 1]
+        elif panel is not None and not panel["passed"]:
+            confirmed = False
+            confirm_error = [f"the same file FAILED the range panel, cases inside the statement's range that the "
+                             f"built-in list does not hold (exp/{exp}/panel/cases.json, logs exp/{exp}/panel/out):"]
+            confirm_error += (panel["error"] or [])[: ERROR_LINES - 1]
+        elif panel is None and panel_file() is not None:
+            confirmed, confirm_error = False, ["no time was left to check the range panel"]
+        else:
+            confirmed = True
+    worst = max([value for value in (first["nrmse"], second and second["nrmse"], panel and panel["nrmse"])
+                 if isinstance(value, (int, float))], default=None)
+    limit = tolerance()
+    if confirmed and worst is not None and limit is not None and worst > (1 - HEADROOM) * limit:
+        # Correct on three samples, and too close to the limit to be trusted on a fourth.
+        confirmed = False
+        confirm_error = [
+            f"the worst NRMSE over the confirmation is {worst:.5f} and the task's limit is {limit:g}: less than "
+            f"{HEADROOM:.0%} of the limit is left.",
+            "The same file's NRMSE moves by more than that between two samples of the inputs, so on inputs you "
+            "have not seen this file can cross the limit, and a file over the limit scores nothing.",
+            "Give it numerical headroom (last.nrmse at or below "
+            f"{(1 - HEADROOM) * limit:g}) and measure again; the banked best is unchanged.",
+        ]
+
+    # The rank. A confirmed candidate is compared again on both seeds: its gain has to stand there too.
+    tier = 0 if not passed else 3 if (full and confirmed) else 2 if action == "MEASURE" else 1
+    banked = new_best = False
+    rank: str | None = None
+    if passed and full and ms is not None:
+        if not held:
+            rank = "first" if confirmed else "unconfirmed"
+        elif is_best:
+            rank = "repeat"
+        elif confirmed:
+            gain, band = standing(ledger, sha, (MAIN_SEED, CONFIRM_SEED))
+            if gain is not None and band is not None and gain > band:
+                rank, by_range = "best", False
+            elif by_range and gain is not None and band is not None and gain >= -band:
+                rank = "best"
+            else:
+                rank, by_range = "tie", False
+        elif provisional:
+            rank = "unconfirmed"
+        else:
+            rank = "tie" if gain is not None and band is not None and abs(gain) <= band else "slower"
+    if passed:
+        if tier > int(best.get("tier") or 0):
+            banked = new_best = True
+        elif tier == int(best.get("tier") or 0):
+            if tier < 3:
+                banked = True
+            elif rank == "best":
+                banked = new_best = True
+    gib = max([value for value in (first["gib"], second and second["gib"]) if isinstance(value, (int, float))],
+              default=None)
+    panel_ms = panel["ms"] if panel and panel["passed"] else None
+    if banked:
+        write_bytes(places.best, data)
+        ledger["best"] = {"tier": tier, "ms": file_time(ledger, sha) if tier == 3 else None, "sha": sha, "exp": exp,
+                          "nrmse": rounded(worst, 5), "gib": gib, "lines": code_lines(data)}
+        if tier == 3:
+            ledger["panel"] = {"ms": panel_ms, "before_ms": (ledger.get("panel") or {}).get("ms")}
+        if new_best:
+            ledger["improvements"] = int(ledger["improvements"]) + 1
+            ledger["work"] = int(ledger["work"]) + 1
+        restored = restore_submission(places)
+    elif held:
+        # The banked best's time is the mean of its sweeps: a repeat, or a sweep beside a tied file, moves it.
+        ledger["best"]["ms"] = file_time(ledger, best.get("sha")) or best.get("ms")
+    refresh_mirror(places)
+    # What a candidate is compared with: the banked best's mean at the seed the candidate was swept at.
+    main = (ledger["samples"].get(ledger["best"].get("sha") or "") or {}).get(MAIN_SEED) or []
+    held_ms = ledger["best"].get("ms") if held else None
+    like_ms = round(mean(main), 2) if held and main else held_ms
+
+    # The verdict: short enough to be read whole where the receipt shows the
+    # changed keys, and saying what the run did to the banked best.
+    error = first["error"]
+    notes: list[str] = []
+    raw_ms: float | None = None
+    cut_ms: float | None = None
+    shown = "?" if gain is None else f"{gain:+.2f}"
+    if passed and full:
+        if rank == "unconfirmed":
+            status = "unconfirmed"
+            close = bool(confirm_error) and confirm_error[0].startswith("the worst NRMSE")
+            verdict = (f"PASSED {ms} ms, NRMSE too near the limit: NOT banked" if close
+                       else f"PASSED {ms} ms but FAILED confirmation: NOT banked")
+            error = confirm_error
+        elif rank == "first":
+            status = "passed"
+            verdict = f"PASSED: first full sweep banked, {ledger['best']['ms']} ms, confirmed"
+        elif rank == "best" and by_range:
+            status = "passed"
+            verdict = f"NEW BEST by range: sweep tie {shown}, panel {panel_ms}<{best_panel_ms}"
+            notes.append("equal on the built-in sweep, faster on the range panel")
+        elif rank == "best":
+            status = "passed"
+            verdict = f"NEW BEST {ledger['best']['ms']} ms: gain {shown} > band {band}, confirmed"
+        elif rank == "repeat":
+            status = "passed"
+            verdict = f"REPEAT of the banked best: {ms}; its mean is now {held_ms}"
+            notes.append(f"its time is the mean of its {sweeps_of(ledger, sha)} sweeps: a repeat can move it")
+        elif rank == "tie":
+            status = "passed"
+            if again is not None and again["passed"] and not confirmed:
+                notes.append(f"swept twice: {ms} and {again['ms']}; the gain did not hold")
+            elif retry is not None and retry["passed"]:
+                notes.append(f"near the band, so swept twice: {ms} and {retry['ms']}")
+            verdict = (f"TIE after confirmation: gain {shown}, band ±{band}" if confirmed
+                       else f"TIE {ms} vs {like_ms}: gain {shown} inside band ±{band}")
+            notes.append("a tie: nothing banked. PROFILE splits it; MEASURE narrows it")
+        else:
+            status = "passed"
+            verdict = f"SLOWER {ms} vs {like_ms}: gain {shown}, band ±{band}"
+        if rank in ("tie", "slower") and panel is not None and not panel["passed"]:
+            notes.insert(0, f"and it FAILS the range panel: exp/{exp}/panel/out")
+        if beside is not None:
+            notes.append(f"the banked best was swept beside it: {beside['ms']} ms"
+                         if beside["passed"] else "the sweep of the banked best beside it failed")
+        if earlier and rank != "repeat":
+            notes.append(f"same file as exp {earlier[-1]}: mean {file_time(ledger, sha)} over {sweeps_of(ledger, sha)} sweeps")
+        previous = (ledger.get("panel") or {}).get("before_ms")
+        if banked and held and panel_ms is not None and previous and panel_ms > 1.1 * previous:
+            notes.insert(0, f"but slower on the range panel: {panel_ms} vs {previous} ms")
+    elif passed and action == "MEASURE":
+        status = "passed"
+        why = "another seed" if match.group("all") else f"{count} case(s)"
+        verdict = f"PASSED part sweep {ms} ms, {why}: not ranked"
+    elif passed:
+        status = "passed"
+        verdict = f"PASSED check on {count} case(s): not ranked"
+    elif first["timed_out"]:
+        status = "timed_out"
+        verdict = f"TIMED OUT after {seconds:.0f} s: nothing measured"
+    elif first.get("raw_ms") is not None:
+        status = "failed"
+        raw_ms = first["raw_ms"]
+        if full and like_ms is not None:
+            cut_ms = round(like_ms - raw_ms, 2)
+            verdict = f"FAILED the check; timed {raw_ms} ms, {cut_ms:+.2f} vs the best"
+        else:
+            verdict = f"FAILED the check; timed {raw_ms} ms on {count} case(s)"
+        notes.append("a wrong file's time: a reading for a part taken out, no result")
+    else:
+        status = "failed"
+        verdict = "FAILED: read last.error" + (f" ({first['failed_cases']} case(s) wrong)" if first["failed_cases"] else "")
+    same = [run["exp"] for run in ledger["runs"] if run.get("sha") == sha and run.get("exp") and run.get("status") == status]
+    if not passed and same and error is not None:
+        error = (error + [f"the same file ended the same way before, as exp {', '.join(same[-3:])}"])[-(ERROR_LINES + 1):]
+
+    # What the kinds of action cost here, from this run's own durations.
+    if full and passed:
+        ledger["price"]["sweep_s"] = first["seconds"]
+        if confirmed:
+            ledger["price"]["bank_s"] = round(first["seconds"] + (again["seconds"] if again else 0.0) + second["seconds"]
+                                              + (panel["seconds"] if panel else 0.0), 1)
+    entry.update(
+        status=status, passed=passed, ms=ms, ms2=ms2, nrmse=rounded(worst, 5), gib=gib,
+        seconds=round(now() - started, 1), verdict=verdict[:VERDICT_WIDTH], error=error,
+        min_left=minutes_left(), is_best=sha == ledger["best"].get("sha"),
+        gain=None if gain is None else round(gain, 2), band=band, rank=rank, confirmed=confirmed,
+        panel_ms=panel_ms, **short_notes(notes),
+        same_as=earlier[0] if earlier else None, again=bool(earlier) if rank else None,
+        novel=novel if rank else None, raw_ms=raw_ms, cut_ms=cut_ms,
+    )
+    record(places, ledger, entry, action, spec, sha, banked)
+
+    words = [f"{action} {spec} exp {exp} cand {sha}: {verdict}"]
+    if passed and worst is not None:
+        words.append(f"nrmse {worst:.5f}")
+    if passed and gib is not None:
+        words.append(f"{gib} GiB")
+    if status in ("failed", "timed_out", "unconfirmed"):
+        words.append(f"logs exp/{exp}")
+    time_left = minutes_left()
+    words.append(f"took {entry['seconds']:.0f} s" + (f", {time_left} min left" if time_left is not None else ""))
+    if restored.startswith("restore failed"):
+        words.append(restored)
+    return {"status": "ok", "detail": "; ".join(words)[:DETAIL_WIDTH]}
+
+
+def groups_by(cases: list[dict[str, Any]], field: str) -> list[tuple[str, list[int]]]:
+    """The built-in cases split by one field: a group per value when the
+    field has few values, else consecutive ranges of its values holding
+    about the same number of cases each."""
+    values = sorted({case[field] for case in cases})
+    if len(values) <= PROFILE_GROUPS:
+        chunks = [[value] for value in values]
+    else:
+        chunks, current, held = [], [], 0
+        target = len(cases) / PROFILE_GROUPS
+        for position, value in enumerate(values):
+            current.append(value)
+            held += sum(1 for case in cases if case[field] == value)
+            groups_left = PROFILE_GROUPS - len(chunks) - 1
+            values_left = len(values) - position - 1
+            if (held >= target and groups_left > 0) or values_left == groups_left:
+                if groups_left > 0:
+                    chunks.append(current)
+                    current, held = [], 0
+        if current:
+            chunks.append(current)
+    groups = []
+    for chunk in chunks:
+        indices = [index for index, case in enumerate(cases) if case[field] in chunk]
+        label = f"{field} {chunk[0]}" if len(chunk) == 1 else f"{field} {chunk[0]}..{chunk[-1]}"
+        groups.append((label, indices))
+    return groups
+
+
+def act_profile(places: Places, params: dict[str, Any]) -> dict[str, Any]:
+    """PROFILE: where the built-in sweep's time is. The working file is timed
+    on each group of cases by itself, with the tool's own protocol, so the
+    parts are measured the way the whole is."""
+    started = now()
+    ledger = load_ledger(places)
+    field = str(params.get("by", "")).strip()
+    wanted = int(params.get("seconds", 0) or 0)
+    spec = f"by={field}"
+    candidate = places.workdir / CANDIDATE
+    data = candidate.read_bytes() if candidate.is_file() else None
+    sha = sha_of(data) if data is not None else None
+    cases = read_json(places.run / "builtin_cases.json")
+    if not isinstance(cases, list) or not cases:
+        cases = builtin_cases()
+    fields = sorted(
+        key for key in (cases[0] if cases else {})
+        if key not in ("index", "seed") and all(isinstance(case.get(key), (int, float)) and not isinstance(case.get(key), bool) for case in cases)
+    )
+    if not cases or field not in fields:
+        return refuse(places, ledger, "PROFILE", spec, sha, "bad_field", "REFUSED: by is not a field of the cases",
+                      [f"by is one of: {', '.join(fields) or 'no field found'} (the fields of builtin_cases.json)"], started)
+    left = seconds_left()
+    if left is not None and left < MIN_TOOL_SECONDS:
+        return refuse(places, ledger, "PROFILE", spec, sha, "clock_over", "REFUSED: the clock is over",
+                      ["no time is left for another tool run; the banked best is what will be graded"], started)
+    if data is None or len(data) > MAX_SOURCE_BYTES:
+        return refuse(places, ledger, "PROFILE", spec, sha, "no_candidate", "REFUSED: no usable work/candidate.py",
+                      ["work/candidate.py is not there, or exceeds 256 KiB"], started)
+    exp, directory = new_experiment(places, data)
+    reason = static_check(directory / CANDIDATE)
+    if reason is not None:
+        (directory / "source_check.txt").write_text(reason + "\n")
+        return refuse(places, ledger, "PROFILE", spec, sha, "source_rejected",
+                      "REFUSED by the task's source check: read last.error",
+                      ["the task's source check refused work/candidate.py before anything ran:", reason], started, exp)
+
+    groups = groups_by(cases, field)
+    entry = blank_entry(places, ledger, "PROFILE", spec, sha, exp, started, data)
+    parts: list[dict[str, Any]] = []
+    failure: dict[str, Any] | None = None
+    best = ledger["best"]
+    # A file that is not the banked best is split beside it: the same groups of the banked best, from the
+    # record when it holds them and else timed in this action, so that each group shows who wins it.
+    compare = int(best.get("tier") or 0) == 3 and sha != best.get("sha") and places.best.is_file()
+    best_key = f"{best.get('sha')}|{field}"
+    best_parts: list[float] | None = ledger["profiles"].get(best_key) if compare else None
+    try:
+        write_bytes(SUBMISSION, data)
+        for number, (label, indices) in enumerate(groups, start=1):
+            remaining = seconds_left(started)
+            if remaining < MIN_TOOL_SECONDS:
+                failure = {"error": ["the time ran out before every group was timed"], "timed_out": True}
+                break
+            budget = min(max(float(MIN_TOOL_SECONDS), float(wanted) / len(groups)), remaining)
+            reading = sweep(directory / f"g{number}", ["--indices", ",".join(map(str, indices))], MAIN_SEED, budget, True)
+            if not reading["passed"]:
+                failure = {**reading, "label": label}
+                break
+            parts.append({"name": f"g{number}", "label": label, "cases": len(indices), "ms": reading["ms"]})
+        if compare and failure is None and best_parts is None:
+            write_bytes(SUBMISSION, places.best.read_bytes())
+            timed: list[float] = []
+            for number, (label, indices) in enumerate(groups, start=1):
+                remaining = seconds_left(started)
+                if remaining < MIN_TOOL_SECONDS:
+                    break
+                budget = min(max(float(MIN_TOOL_SECONDS), float(wanted) / len(groups)), remaining)
+                reading = sweep(directory / f"best-g{number}", ["--indices", ",".join(map(str, indices))],
+                                MAIN_SEED, budget, True)
+                if not reading["passed"] or reading["ms"] is None:
+                    break
+                timed.append(reading["ms"])
+            if len(timed) == len(groups):
+                best_parts = timed
+                ledger["profiles"][best_key] = timed
+    finally:
+        restored = restore_submission(places)
+
+    if failure is not None or not parts:
+        status = "timed_out" if failure and failure.get("timed_out") else "failed"
+        where = f" on the group {failure['label']}" if failure and failure.get("label") else ""
+        entry.update(status=status, verdict=f"PROFILE {status.replace('_', ' ').upper()}{where}"[:VERDICT_WIDTH],
+                     error=(failure or {}).get("error") or ["no group was timed"],
+                     seconds=round(now() - started, 1), min_left=minutes_left())
+        record(places, ledger, entry, "PROFILE", spec, sha, False)
+        return {"status": "ok", "detail": f"PROFILE {spec} exp {exp} cand {sha}: {entry['verdict']}; logs exp/{exp}"[:DETAIL_WIDTH]}
+
+    total = round(sum(part["ms"] for part in parts), 2)
+    top = max(parts, key=lambda part: part["ms"])
+    ledger["profiles"][f"{sha}|{field}"] = [part["ms"] for part in parts]
+    beside = compare and best_parts is not None and len(best_parts) == len(parts)
+    # Each group is one run of the tool: a difference from the banked best's group counts as a win or a loss
+    # only beyond twice the run's relative spread of that group's time (and never under 0.03 ms).
+    spread, reference = spread_of(ledger), file_time(ledger, best.get("sha")) or best.get("ms")
+    relative = (spread / reference) if spread and reference else SPREAD_START
+    if beside:
+        for part, held_ms in zip(parts, best_parts or []):
+            part["best_ms"] = held_ms
+            part["gain"] = round(held_ms - part["ms"], 2)
+            part["band"] = round(max(2.0 * relative * held_ms, 0.03), 2)
+    profile: dict[str, Any] = {
+        "exp": exp, "by": field, "total_ms": total, "top": top["name"],
+        "top_share": round(top["ms"] / total, 3) if total else None,
+        "parts": [f"{part['name']} {part['label']}: {part['cases']} cases, {part['ms']} ms, {100 * part['ms'] / total:.0f}%"
+                  + (f"; banked best {part['best_ms']} ms, gain {part['gain']:+.2f}" if beside else "")
+                  for part in parts],
+    }
+    for part in parts:
+        profile[f"{part['name']}_ms"] = part["ms"]
+    wins = [part for part in parts if beside and part["gain"] > part["band"]]
+    losses = [part for part in parts if beside and part["gain"] < -part["band"]]
+    if beside:
+        even = [part for part in parts if part not in wins and part not in losses]
+        profile["vs_best"] = (
+            "faster than the banked best on " + (", ".join(part["name"] for part in wins) or "no group")
+            + "; slower on " + (", ".join(part["name"] for part in losses) or "no group")
+            + "; inside the noise on " + (", ".join(part["name"] for part in even) or "no group")
+        )
+    ledger["profile"] = profile
+    lines = ["group\tcases\tms\tshare" + ("\tbest_ms\tgain" if beside else "")] + [
+        f"{part['label']}\t{part['cases']}\t{part['ms']}\t{part['ms'] / total:.3f}"
+        + (f"\t{part['best_ms']}\t{part['gain']}" if beside else "") for part in parts
+    ]
+    (directory / "profile.tsv").write_text("\n".join(lines) + "\n")
+    if beside:
+        verdict = f"PROFILE by {field} vs best: wins {len(wins)}, loses {len(losses)}, of {len(parts)}"
+    else:
+        verdict = f"PROFILE by {field}: {top['name']} is {100 * top['ms'] / total:.0f}% of {total} ms"
+    notes: list[str] = []
+    if beside and wins and losses:
+        notes.append("wins some groups, loses others: alive where it wins")
+    if compare and not beside:
+        notes.append("no time to split the banked best beside it: more seconds")
+    # The same cases under another name: a split whose largest group holds the very cases of an earlier
+    # split's largest group says nothing the earlier one did not.
+    top_cases = sorted(next(indices for label, indices in groups if label == top["label"]))
+    tops = ledger.setdefault("profile_tops", {})
+    twin = next((name for name, held in tops.items() if name != field and held == top_cases), None)
+    tops[field] = top_cases
+    if twin:
+        notes.append(f"its largest group is by={twin}'s largest group: same cases")
+    entry.update(status="passed", passed=True, verdict=verdict[:VERDICT_WIDTH], **short_notes(notes),
+                 seconds=round(now() - started, 1), min_left=minutes_left())
+    record(places, ledger, entry, "PROFILE", spec, sha, False,
+           note="; ".join(f"{part['label']}={part['ms']}" + (f" ({part['gain']:+.2f})" if beside else "") for part in parts))
+    words = [f"PROFILE {spec} exp {exp} cand {sha}: {verdict}", "the parts are in `profile` and exp/" + exp + "/profile.tsv",
+             f"took {entry['seconds']:.0f} s"]
+    if restored.startswith("restore failed"):
+        words.append(restored)
+    return {"status": "ok", "detail": "; ".join(words)[:DETAIL_WIDTH]}
+
+
+def act_probe(places: Places, params: dict[str, Any]) -> dict[str, Any]:
+    """PROBE: a script of the player's own, run under the task's interpreter
+    with the task's runtime importable, in work/. It ranks nothing and banks
+    nothing. It is here so that an experiment on the GPU is a predicted action
+    in the record, with its output kept, and not a private run nobody sees."""
+    started = now()
+    ledger = load_ledger(places)
+    name = str(params.get("script", "")).strip()
+    wanted = int(params.get("seconds", 0) or 0)
+    spec = f"script={name}"
+    candidate = places.workdir / CANDIDATE
+    data = candidate.read_bytes() if candidate.is_file() else None
+    sha = sha_of(data) if data is not None else None
+    script = places.workdir / name
+    if not SCRIPT_NAME.match(name) or name == CANDIDATE or not script.is_file():
+        return refuse(places, ledger, "PROBE", spec, sha, "bad_script", "REFUSED: script is not a file in work/",
+                      ["script is the name of a Python file of your own in work/, as in script=probe.py "
+                       "(not candidate.py itself: a probe imports or loads it)"], started)
+    left = seconds_left()
+    if left is not None and left < MIN_TOOL_SECONDS:
+        return refuse(places, ledger, "PROBE", spec, sha, "clock_over", "REFUSED: the clock is over",
+                      ["no time is left for another run; the banked best is what will be graded"], started)
+    seconds = float(wanted) if left is None else min(float(wanted), left)
+    number = len(list(places.experiments.glob("[0-9][0-9][0-9]"))) + 1
+    exp = f"{number:03d}"
+    directory = places.experiments / exp
+    directory.mkdir(parents=True)
+    shutil.copyfile(script, directory / name)
+    if data is not None:
+        write_bytes(directory / CANDIDATE, data)
+    output = directory / "probe.out"
+    code: int | None = None
+    try:
+        with output.open("w") as out:
+            process = subprocess.Popen(
+                [TASK_PYTHON, name], cwd=str(places.workdir), stdin=subprocess.DEVNULL, stdout=out,
+                stderr=subprocess.STDOUT, env=tool_environment(), start_new_session=True,
+            )
+            try:
+                code = process.wait(timeout=seconds)
+            except subprocess.TimeoutExpired:
+                code = None
+            finally:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass
+                process.wait()
+    finally:
+        restored = restore_submission(places)
+    try:
+        text = output.read_text(errors="replace")
+    except OSError:
+        text = ""
+    lines = [line.rstrip() for line in text.splitlines() if line.strip()]
+    results: dict[str, float] = {}
+    unread = 0
+    for line in lines:
+        found = RESULT_LINE.match(line.strip())
+        if found and (found.group(1) in results or len(results) < PROBE_RESULTS):
+            results[found.group(1).replace(".", "_").replace("-", "_")] = float(found.group(2))
+        elif line.strip().startswith("RESULT"):
+            unread += 1
+    passed = code == 0
+    status = "passed" if passed else "timed_out" if code is None else "failed"
+    tail = [line[:ERROR_WIDTH] for line in lines[-OUT_LINES:]]
+    if passed:
+        verdict = f"PROBE ran: {len(results)} RESULT reading(s); exp/{exp}/probe.out"
+        if unread:
+            verdict = f"PROBE ran: {len(results)} reading(s), {unread} RESULT line(s) not read"
+    elif code is None:
+        verdict = f"PROBE TIMED OUT after {seconds:.0f} s; output in exp/{exp}"
+    else:
+        verdict = f"PROBE FAILED (exit {code}): read last.error"
+    entry = blank_entry(places, ledger, "PROBE", spec, sha, exp, started, data)
+    hint: list[str] = []
+    if passed and unread:
+        hint = [f"form: RESULT name=number, name of letters/digits/_, {PROBE_RESULTS} at most"]
+    entry.update(status=status, passed=passed, verdict=verdict[:VERDICT_WIDTH], **short_notes(hint),
+                 error=None if passed else (tail or ["the script printed nothing"]),
+                 seconds=round(now() - started, 1), min_left=minutes_left())
+    # The readings alone: the output itself is the file exp/NNN/probe.out, and the status stays short.
+    ledger["probe"] = {"exp": exp, "script": name, **results}
+    record(places, ledger, entry, "PROBE", spec, sha, False,
+           note="; ".join(f"{key}={value:g}" for key, value in results.items()) or None)
+    words = [f"PROBE {spec} exp {exp}: {verdict}", f"took {entry['seconds']:.0f} s"]
+    if restored.startswith("restore failed"):
+        words.append(restored)
+    return {"status": "ok", "detail": "; ".join(words)[:DETAIL_WIDTH]}
+
+
+def act(places: Places, action: str, params: dict[str, Any]) -> dict[str, Any]:
+    if action == "PROFILE":
+        return act_profile(places, params)
+    if action == "PROBE":
+        return act_probe(places, params)
+    return act_tool(places, action, params)
+
+
+def finalize(places: Places) -> dict[str, Any]:
+    """launch.sh's last step: the banked best at the graded path, and a short
+    record of what was put there."""
+    ledger = load_ledger(places)
+    restored = restore_submission(places)
+    try:
+        in_place = sha_of(SUBMISSION.read_bytes())
+    except OSError:
+        in_place = None
+    result = {
+        "task": TASK, "at": round(now()), "deadline": deadline(), "restored": restored, "submission_sha": in_place,
+        "best": ledger["best"], "improvements": ledger["improvements"], "runs_total": len(ledger["runs"]),
+        "full_sweeps_passed": sum(1 for run in ledger["runs"] if run.get("action") == "MEASURE" and str(run.get("cases", "")).startswith("all") and run.get("status") == "passed"),
+        "is_starter": places.starter.is_file() and in_place == sha_of(places.starter.read_bytes()),
+    }
+    try:
+        write_json(places.run.parent / "final.json", result)
+    except OSError:
+        pass
+    return result
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument("command", choices=["setup", "observe", "act", "finalize"])
+    parser.add_argument("action", nargs="?")
+    parser.add_argument("--workdir", type=Path, required=True)
+    parser.add_argument("--state", type=Path, required=True)
+    args = parser.parse_args(argv)
+    places = Places(args.workdir, args.state)
+    if args.command == "setup":
+        setup(places)
+        return 0
+    if args.command == "observe":
+        if not places.starter.is_file():
+            setup(places)
+        print(json.dumps(observe(places), sort_keys=True))
+        return 0
+    if args.command == "finalize":
+        print(json.dumps(finalize(places), sort_keys=True))
+        return 0
+    if args.action not in ("CHECK", "MEASURE", "PROFILE", "PROBE"):
+        raise SystemExit(f"unknown action {args.action!r}; the actions are CHECK, MEASURE, PROFILE and PROBE")
+    params = json.loads(sys.stdin.read() or "{}")
+    try:
+        result = act(places, args.action, params)
+    finally:
+        restore_submission(places)
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

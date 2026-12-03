@@ -1,0 +1,85 @@
+ENV | T=/tmp/s07c
+STATE | declared raw (path); outcomes like `ch raw = V` now parse and grade
+== 1. plain file, then a first own file that fails the panel: refused by the precheck, in one run
+work = 1
+RESULT | PREDICTED | result matched the prediction
+  ~ last.note: null -> "wrong on the range panel: last.error; CHECK cases=range"
+  ~ last.note2: null -> "it also holds at the largest size (scale_cases.json)"
+  ~ last.rank: "first" -> "unconfirmed"
+  ~ last.verdict: "PASSED: first full sweep banked, 136.02 ms, confirmed" -> "PASSED 60.1 ms, FAILED the range panel: NOT banked"
+candidate.py out precheck scale tool.stdout 
+-- CHECK cases=range on the repaired file, then its sweep: banked, and the first reading announced
+RESULT | PREDICTED | result matched the prediction
+  ~ last.note: "wrong on the range panel: last.error; CHECK cases=range" -> null
+  ~ last.note2: "it also holds at the largest size (scale_cases.json)" -> null
+  ~ last.rank: "unconfirmed" -> null
+  ~ last.verdict: "PASSED 60.1 ms, FAILED the range panel: NOT banked" -> "PASSED check on 13 case(s): not ranked"
+RESULT | PREDICTED | result matched the prediction
+  ~ last.note: null -> "your own file is banked: now run `kstart next`"
+  ~ last.rank: null -> "best"
+  ~ last.verdict: "PASSED check on 13 case(s): not ranked" -> "NEW BEST 59.98 ms: gain +76.04 > band 0.393, confirmed"
+again candidate.py confirm out panel scale tool.stdout 
+work = 4
+== 2. the deck: promises first; held until the list is written and a candidate swept
+LENS  | none yet: this is the first session. Work as BRIEF.md says; `kstart next` hands you the first reading (what the statement promises) as soon as your own implementation is banked.
+LENS  | WHAT THE STATEMENT PROMISES. Read again, now: the statement at the end of BRIEF.md, the reference operation and the tool that makes the inputs (both in the task's runtime), and `kcases`. In a 
+LENS  | WHAT THE STATEMENT PROMISES (IN HAND, NOT DONE: no written list yet: a file in work/ with one line for every fact the statement, the reference and the input maker guarantee (the newest file th
+RESULT | PREDICTED | result matched the prediction
+  ~ last.note: "your own file is banked: now run `kstart next`" -> null
+  ~ last.verdict: "NEW BEST 59.98 ms: gain +76.04 > band 0.393, confirmed" -> "NEW BEST 57.0 ms: gain +2.98 > band 0.173, confirmed"
+LENS  | WHERE THE TIME IS, AND THE LARGEST PART LINE BY LINE. On copies of best/candidate.py: every routine out at once,
+== 3. the account: two routine cuts that leave a remainder; the OPEN item; then the floor too high
+RESULT | PREDICTED | result matched the prediction
+  ~ last.cut_ms: null -> 20.08
+  ~ last.note: null -> "timed, then failed its check: the time of a wrong file"
+  ~ last.note2: null -> "no result; the price of a part if you took one out"
+  ~ last.rank: "best" -> null
+  ~ last.verdict: "NEW BEST 57.0 ms: gain +2.98 > band 0.173, confirmed" -> "FAILED the check; timed 37.0 ms, +20.08 vs the best"
+RESULT | PREDICTED | result matched the prediction
+  ~ last.cut_ms: 20.08 -> 10.08
+  ~ last.verdict: "FAILED the check; timed 37.0 ms, +20.08 vs the best" -> "FAILED the check; timed 47.0 ms, +10.08 vs the best"
+OPEN (named in the record, not measured): (1) your 2 cuts of single parts sum to 30.16 ms of the 49.0 ms of work above the floor: 18.84 ms is in none of them. That remainder is a part like the others, and here it is not the smallest: what runs once per call outside your routines (setup, small launches, library calls, copies), paid by every case of the sweep. Take it out too (a copy of the file that skips it; predict the cut), write it into the account, and read it line by line before the next edit of a routine.
+-- the gate's note
+work 8
+Next, in this order: (1) whatever you have named and not measured (in your last message, in the notes' Plan, in a list in work/), whatever you expect of it: build it and MEASURE it; only its sweep in `ktried` closes it; (2) your 2 cuts of single parts sum to 30.16 ms of the 49.0 ms of work above the floor: 18.84 ms is in none of them. That remainder is a part like the others, and here it is not the smallest: what runs once per call outside your routines (setup, small launches, library calls, copies). Take it out too (a copy that skips it), predict the cut, and read it line by line before the next edit of a routine; (3) `kstart`: it names the reading in hand, if one is, and what the record still lacks for it; when it names none, the status's OPEN line and the notes' Plan are the list.
+-- the remainder taken out: the parts now add up, the item is gone
+(end of OPEN)
+== 4. a one-line edit that loses much: named until a probe looks
+RESULT | SURPRISE | prediction missed: ch gain = 0.5 ± 0.4 | ch gain = -9.02
+  ~ last.cut_ms: 16.08 -> null
+  ~ last.note: "timed, then failed its check: the time of a wrong file" -> null
+  ~ last.note2: "no result; the price of a part if you took one out" -> null
+  ~ last.rank: null -> "slower"
+  ~ last.verdict: "FAILED the check; timed 41.0 ms, +16.08 vs the best" -> "SLOWER 66.09 vs 57.08: gain -9.02, band \u00b10.285"
+OPEN (named in the record, not measured): (1) exp 010 changed 2 line(s) and lost 9.02 ms, and nothing has looked at why. A small edit that costs that much has shown you a line the routine's speed hangs on: the cheapest lead in the record. One PROBE of that routine with the line and without it (three shapes), or the part taken out both ways, before the next edit. A revert with a cause under Assumed learns nothing from it.
+(end of OPEN)
+== 5. the list written, two candidates: the account reading is worked; next is SETTINGS
+LENS  | SETTINGS, BY A GRID. Settings belong to a structure, and they are searched by a grid, never by one swe
+LENS  | SETTINGS, BY A GRID (IN HAND, NOT DONE: 0 grid PROBE(s) since this reading was handed: a grid is run twice before any cell is swept). Settings belong to a structu
+LENS  | ANOTHER WAY TO DO THE LARGEST PART. Small edits of a design that has stopped moving are ties. For the 
+LENS  | ANOTHER WAY TO DO THE LARGEST PART (IN HAND, NOT DONE: no written answers yet: a file in work/ with three ways the largest part could do less work). Small edits of a design that has stopped mo
+== 6. ANOTHER WAY: answers that say every one is already in the record: done without a build
+LENS  | REOPEN. `ktried` with no word, and read the reasons. In a file in work/, one line for every idea that was closed
+LENS  | REOPEN (IN HAND, NOT DONE: the list is written; fewer than two of its lines have a measurement since (a second build, a probe or a cut)). `ktried` with no word, and read the reasons. In a file
+LENS  | NONE IN HAND. Every reading of the deck was worked on the banked file as it is, and a reading is not handed twice on a file that has not changed. What is open is in the record: (1) the OPEN line of `"$ASSAY" status` (a part no cut has priced, a loss nobody looked into, settings of an older structure, ties to combine or t
+== 7. a rebuild is banked (20 changed lines): settings are of an older structure; the readings come back
+RESULT | PREDICTED | result matched the prediction
+  ~ last.note: "3 line(s) from the NEW best and a tie: not these lines" -> null
+  ~ last.note2: "exp 005's +2.98 is in what the two files share" -> null
+  ~ last.rank: "tie" -> "best"
+OPEN (named in the record, not measured): (1) the banked file was rebuilt at exp 018 and no PROBE has run since: the settings it carries were chosen for the file before. One PROBE that times a grid over two settings of the rebuilt routine at once, on the three shapes that hold most of the sweep's time (`kcases`), run twice so that you know its noise; MEASURE only a cell that wins beyond that noise on two shapes. Where the best cell differs with a property of the input, let the file choose by that property.
+LENS  | SETTINGS, BY A GRID, again (the banked file was rebuilt at exp 018 and no probe has run since). Settings belong to a structure, and they are searched by a grid, never by one sweep a value. `kc
+== 8. the banked best swept beside a candidate when its own sweeps are old
+beside in exp/012/ beside in exp/019/ 
+== 9. work under a hold: counted for every new measurement while the session is young; a raise only after
+work = 22
+work = 23
+work = 23
+== 10. ktried: a build that did not run is in the record; kcases names the scale list; kmenu is a reference
+TRIED | 14 candidates on the full sweep so far: 3 raised the best, 5 ties, 5 slower, 1 unconfirmed | 1 of 1 line(s) shown for paired
+exp 025 | min   0.6 | MEASURE cases=all | DID NOT RUN (failed): check: case 0 failed | why: a build that fails: paired query trips
+SCALE | the largest size (scale_cases.json): 1 case(s) with the longest length and more batches and heads than any case of the built-in list. What a file allocates and how wide its indices must be gro
+PANEL | the range panel (range_cases.json): 13 cases inside the statement's range that the built-in list does not hold. Every banked file must pass its check: `CHECK cases=range` runs that check alone
+THEN  | Every name of these groups was in some measured file. ONCE and KEPT are for reading: a name that won in one routine and is absent from a costlier one is a candidate; one use that could not mat
+== 11. the last minutes: the card with the command forms
+LENS  | THE LAST MINUTES. Under twelve minutes are left, and in the last four no fresh session is started: what the clock still holds is bought in this session or not at all. Do not read the brief or the manual now. What you need of them: you edit work/candidate.py and nothing else; code runs only through `"$ASSAY" act MEASURE cases=all seconds=600 --predict "ch passed = True; ch gain = 0.2 ± 0.3" --because "what ch

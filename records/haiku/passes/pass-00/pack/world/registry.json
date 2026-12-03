@@ -1,0 +1,54 @@
+{
+  "actions": [
+    {
+      "name": "CHECK",
+      "params": {
+        "cases": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 900
+        }
+      },
+      "description": "untimed correctness check of work/candidate.py by the task's tool. cases: all | count:N | idx:I,J | file:NAME.json, optional @SEED. seconds: the tool's time budget."
+    },
+    {
+      "name": "MEASURE",
+      "params": {
+        "cases": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 900
+        }
+      },
+      "description": "timed sweep of work/candidate.py by the task's tool, with its correctness check. Same parameters. Only a passing MEASURE cases=all is ranked and banked."
+    }
+  ],
+  "budget": {
+    "actions": 200
+  },
+  "goal": {
+    "text": "Make the banked best as fast as you can before the clock ends: the lowest passing full-sweep time (MEASURE cases=all) of work/candidate.py. There is no WIN and no finish line: the run ends at the clock, and what is banked then is graded."
+  },
+  "batching": {
+    "hand_cap": 3
+  },
+  "notes_cap": 16000,
+  "modules": [
+    "pace.py"
+  ],
+  "module_modes": {
+    "wall_spend": "off",
+    "coverage_audit": "off"
+  },
+  "mode_note": "A timed optimization world: the clock is the budget. The level counter counts the times the banked best was raised and has no top."
+}

@@ -1,0 +1,439 @@
+[
+ {
+  "id": "P07-01",
+  "level": 1,
+  "where_reasoning_broke": "The manual's habits were followed where they were wrong or silent. 'Start the split from the floor' did not say on what file: one trial took the floor on a stand-in, read it 9.7 ms too high for 106 minutes and filed the mismatch as a rule ('cuts are upper bounds, not shares'). Nothing said that the parts must add up, so the two masked accounts left out the largest part (17 and 22 ms of per-call work outside the routines). 'What your construction assumes beyond the promises is a debt ... make the construction check it' was applied to a property the statement promises. Nothing said that what a construction adds grows with the input.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-causal-attention/t1 exp 002 (floor 24.08 on a stand-in), e145 (14.38 at minute 108.6); notes 'they are not additive; I'll note that rather than force it' (passes/pass-07/fable/readers/causal-t1-A.md, break 1)",
+   "passes/pass-06/trials/kernel-masked-attention/t1 e9 to e11 (cuts 5.5, 6.8, 6.0 of 35 ms of work); exp 059 and exp 110 came from the part in no cut (passes/pass-07/fable/readers/masked-t1-A.md, masked-t1-B.md)",
+   "passes/pass-06/trials/kernel-masked-attention/t2 e21, e24, e46 ('~18 ms of glue in run()' at minute 22, dropped after one build, +10.95 ms at minute 60); e4 --because 'element mask read per tile so no block-structure promise is assumed' (passes/pass-07/fable/readers/masked-t2-A.md)",
+   "passes/pass-06/trials/kernel-masked-attention/t2 exp 080: a buffer of batch x heads x length^2 elements, never run above the built-in list's largest size (passes/pass-07/fable/readers/masked-t2-B.md, masked-t2-C.md section (d))"
+  ],
+  "proposal": "Constitution, section 'Worlds that end at a clock': the floor is taken on the result itself, with nothing else changed; the parts must add up to the total minus the floor, a sum above it means the floor is not one, a sum far below it leaves a remainder that is a part like the others; a fact the statement states is a promise and not an assumption, to be built on unchecked; what a construction adds grows with the input and its law of growth is measured at the largest input of the range; settings are searched again after a rebuild; a small change that costs far more than its size is a lead; an enumeration is not a count to empty and a use that could not matter was not a trial; a change is priced by its part times the share of the inputs it applies to, and no build expected to lose is made to have a build.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "assay commit 5e54807 (CONSTITUTION.md)"
+  ],
+  "tested": "ASSAY's tests after the change (tools/minitest.py, a stand-in for pytest): tests/test_hygiene.py 3 of 3, test_conformance.py 16 of 16, test_vocabulary.py 3 of 3. Smoke 1 (`../smoke/kernel-masked-attention-20261201-094051`, masked, 30 minutes asked, 25.4 ran; audit clean: claude-haiku-5-5, medium, 44 paid actions, 44 predicted, 10 held, 0 ungated, no flag): sessions 1 to 4 read the manual or its clock section (sessions 2 to 4 with a grep for the section, as the new resume prompt asks). Its sentences are untested as habits with the real player: under a clock of half an hour no implementation of the player's own was banked (the plain file stayed at 136.5 ms; the player's files ran 490 to 181 ms), so no floor, account or promise list was reached. Smoke 2 (`../smoke/kernel-causal-attention-20261201-100625`, causal, 30 minutes asked, 26.3 ran, the final pack but for four phrases of wording; audit clean: claude-haiku-5-5, medium, 48 paid actions, 48 predicted, 19 held, 0 ungated, no flag): the player wrote an implementation of its own in its fourth minute (147 lines, the first kernel-level file of any smoke of this arm), and its head comments list the statement's promises ('The mask is always the causal lower-triangular mask: it is not read') and, under 'Debts', each buffer it adds with its law of growth and its size at the largest case of the statement's range. It did not beat the library call (67.6 against 60.0 ms), so nothing of its own was banked and the account sentences were not reached.",
+  "prediction": "In pass 07 no notes file carries a sentence that cuts 'are upper bounds' or 'are not additive' as a rule (pass 06: two of four), and every trial's ACCOUNT at minute 60 names a remainder or has parts that sum to within a quarter of the banked time minus the floor. At least one masked trial uses, by minute 30, the uniformity of a block that the mask's maker builds uniform without reading its elements (pass 06: minute 47 in one trial, never in the other). If neither masked trial does, the sentence has failed to reach the draft in three passes and the draft is the model's (P07-25)."
+ },
+ {
+  "id": "P07-02",
+  "level": 1,
+  "where_reasoning_broke": "A result far from its prediction was reverted with a cause written under Assumed and not measured, in every trial: seven misses of 2 to 24 ms in one masked window, six steps of about 0.9 ms in the other masked trial, losses of 4 to 10 ms from one to six lines in both causal trials.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-masked-attention/t1 sessions 4 to 9: 0 probes, 0 cuts in 37 actions (passes/pass-07/fable/readers/masked-t1-C.md break 1)",
+   "passes/pass-06/trials/kernel-masked-attention/t2 exp 096 to 107 and 129 (passes/pass-07/fable/readers/masked-t2-C.md break 3)",
+   "passes/pass-06/trials/kernel-causal-attention/t1 e57 (-10.59 from six lines), e105, e118, e128 (passes/pass-07/fable/readers/causal-t1-B.md, causal-t1-C.md)"
+  ],
+  "proposal": "A manual rule, enforced by a module in block mode, that the action after a miss of more than ten bands must be a probe or a part taken out.",
+  "status": "rejected",
+  "reason": "The manual already says it three times and the brief once; the RSI paper and five passes of this arm show a demand served in form (a probe on one shape, unrelated to the line). The advisory that names the experiment is the cheaper test of whether naming is enough.",
+  "changes": [],
+  "tested": "untested: not built",
+  "prediction": "The open item of P07-04 names the one surprise by its experiment number and is cleared by a probe or a cut. If in pass 07 fewer than two trials follow such an item with a probe within five paid actions, the next step is this demand, with the RSI paper's warning that block-mode demands produce compliance in form."
+ },
+ {
+  "id": "P07-03",
+  "level": 2,
+  "where_reasoning_broke": "No code compared the player's cuts with the work they divide. The status repeated a wrong floor in every line for 106 minutes, and in both masked trials the readings sent 19 to 25 candidates to 'the routine with the largest cut' while the next gains (2.44 + 1.02 ms in one, 10.95 ms in the other) sat in a remainder that no cut had priced.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-causal-attention/t1 MODULE pace 'THE FLOOR ... 24.08 ms (exp 002) ... 22.57 ms of the banked time is your work' in every status; cuts 11.66 + 18.89 + 9.97 at minute 9.9 against 30.9 ms of work",
+   "passes/pass-06/trials/kernel-masked-attention/t1 minutes 24.7 to 40: 25 actions for 0 ms on the backward; exp 059 (+2.44) from the unlisted plan (passes/pass-07/fable/readers/masked-t1-A.md break 2)",
+   "passes/pass-06/trials/kernel-masked-attention/t2 sessions 3 to 10: 19 of 28 candidates on one gradient routine, both raises elsewhere (passes/pass-07/fable/readers/masked-t2-C.md break 2)"
+  ],
+  "proposal": "The trail computes `parts`: the cuts of single parts taken over the last three raises, against the banked time minus the floor. Above 1.2 times the work: an open item that the floor is not the player's file with its routines out (or two cuts overlap), to be taken again. Below 0.75 of it: an open item that names the remainder in milliseconds as a part to take out and read. Both stand in the status's OPEN and in the gate's note, and both are cleared by a measurement. THE FLOOR says that it is a floor only if that file was the player's own with every routine out.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/kernel_world.py (trail `parts`, open_items, record `cut_ms`)",
+   "pack/world/pace.py (_open, THE FLOOR)"
+  ],
+  "tested": "Stand-in (the pack through the real ASSAY daemon on a stand-in tool, no GPU, no model; `standin/scenario07c.sh`, output `standin_scenario07c.out`), step 3: two routine cuts of 20.08 and 10.08 ms on 49.0 ms of work print OPEN '(1) your 2 cuts of single parts sum to 30.16 ms of the 49.0 ms of work above the floor: 18.84 ms is in none of them. That remainder is a part like the others ...', the same item is step (2) of the gate's note, and it is gone once the remainder is cut. `standin/scenario07d.sh` (in `standin_scenario07abde.out`): a floor of 24 ms taken on a stand-in file and cuts of 12, 19 and 10 ms print 'your 3 cuts of single parts sum to 40.73 ms, and the banked time minus the floor leaves only 30.95 ms of work. So the floor (exp 002) is not your file with all of its routines out ...'; after an all-out cut on the own file (14 ms) the item is gone and THE FLOOR reads 14.0 ms. Not reached by the real player in either smoke (no own implementation banked in smoke 1).",
+  "prediction": "In pass 07 no trial holds, for more than twenty minutes after its routines were first cut, a floor more than 3 ms above the smallest all-out time it later measures (pass 06: 106 minutes, 9.7 ms). In each masked trial whose routine cuts leave more than a quarter of the work unpriced, the remainder item is printed by minute 30 and a cut of the remainder or a raise that names it follows within ten paid actions. If the item stands in more than twelve consecutive gate notes of a trial, it has become an item no action clears and pass 08 ages it out."
+ },
+ {
+  "id": "P07-04",
+  "level": 2,
+  "where_reasoning_broke": "A small edit that lost several bands was never looked into (P06-07's prediction held: at most one such miss a trial was followed by a probe).",
+  "evidence": [
+   "passes/pass-06/trials/kernel-masked-attention/t2 six steps of about 0.9 ms, 'a probe was named six times and never bought'",
+   "passes/pass-06/trials/kernel-masked-attention/t1 seven misses of 2 to 24 ms, 0 probes",
+   "passes/pass-06/trials/kernel-causal-attention/t2 e28, e39 (-4.20, -7.92) reverted with a note line each (passes/pass-07/fable/readers/causal-t2-A.md)"
+  ],
+  "proposal": "The trail names the newest candidate since the best moved that changed three lines or fewer and lost five bands and 3% of the banked time with no probe and no cut after it: an open item with its experiment number, cleared by a PROBE or a part taken out, aged out after twelve candidates.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/kernel_world.py (trail `surprise`, open_items)",
+   "pack/world/pace.py (_open)"
+  ],
+  "tested": "Stand-in (the pack through the real ASSAY daemon on a stand-in tool, no GPU, no model; `standin/scenario07c.sh`, output `standin_scenario07c.out`), step 4: a two-line edit that lost 9.05 ms (band 0.29) prints OPEN 'exp 010 changed 2 line(s) and lost 9.05 ms, and nothing has looked at why ...'; a passed PROBE clears it. Not reached by the real player.",
+  "prediction": "In pass 07 at least two trials follow a named surprise with a PROBE or a cut within five paid actions (pass 06: one trial, once), and at least one raise of the pass has a --because that cites such a probe. If the probes bought under the item do not time the changed part beside the banked one in three trials, the item was served and the habit stays the model's (P07-25)."
+ },
+ {
+  "id": "P07-05",
+  "level": 2,
+  "where_reasoning_broke": "Settings were chosen for a structure that was then rebuilt, and the one reading that paid in a causal trial came last. One pipeline setting kept from a probe of the file before a rebuild was worth 1.47 ms twenty minutes later; grids by probe bought 5.0 ms in the other causal trial where one-value sweeps bought nothing; four cells a grid had shown losing were swept again by sessions that could not see the grid.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-causal-attention/t1 exp 012 probed the routines of exp 007, exp 013 rebuilt them, exp 069 +1.47 at minute 52.4, 2.4 minutes after SETTINGS was handed as the fifth reading (passes/pass-07/fable/readers/causal-t1-A.md break 3, causal-t1-B.md)",
+   "passes/pass-06/trials/kernel-causal-attention/t2 two grids (190 s) bought +1.29 and +3.71 (passes/pass-07/fable/readers/causal-t2-A.md)",
+   "passes/pass-06/trials/kernel-masked-attention/t2 session 1: 14 one-value setting sweeps, 10.5 minutes, 0 ms"
+  ],
+  "proposal": "The trail names `grid`: a raise of fifteen changed lines or more banked with no probe since, once four candidates were swept on it: an open item, cleared by a PROBE. The settings reading is third in the deck and is handed again after such a rebuild (P07-16).",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/kernel_world.py (trail `grid`, open_items)",
+   "pack/world/pace.py (_open)",
+   "pack/bin/kstart (choose)"
+  ],
+  "tested": "Stand-in (the pack through the real ASSAY daemon on a stand-in tool, no GPU, no model; `standin/scenario07c.sh`, output `standin_scenario07c.out`), step 7: a raise of 20 changed lines with no probe since, then four candidates: OPEN 'the banked file was rebuilt at exp 018 and no PROBE has run since: the settings it carries were chosen for the file before ...', and `kstart next` hands 'SETTINGS, BY A GRID, again (the banked file was rebuilt at exp 018 and no probe has run since)'. Not reached by the real player.",
+  "prediction": "In pass 07 each causal trial banks at least one raise within five paid actions of a grid PROBE after minute 20 (pass 06: +1.47 and +0.30), and one-value sweeps of a setting cell that an earlier probe of the same structure showed losing are under five a trial. If the item is cleared by probes that are not grids in three trials, it is served and pass 08 drops it."
+ },
+ {
+  "id": "P07-06",
+  "level": 2,
+  "where_reasoning_broke": "Two sentences of the module said things the record did not hold. 'Of the 12 raises, 12 were candidates whose gain you had predicted at zero or below, or not at all' was eleven times a prediction of `ms` in place of `gain`; 'what you expect of a change has not been a guide in this run' was printed while the player's sign was right on 13 of 13 predicted losses, and was used to ask for builds it had rightly predicted to lose.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-masked-attention/t1 gate notes: '12 of 14 raises ... or not at all' (passes/pass-07/fable/readers/masked-t1-C.md (g), masked-t1-B.md)",
+   "passes/pass-06/trials/kernel-causal-attention/t1 sessions 4 to 7: 13 of 13 predicted losses right, 4.4 tool minutes (passes/pass-07/fable/readers/causal-t1-C.md)"
+  ],
+  "proposal": "A raise counts as unforeseen only when its gain was predicted at zero or below in so many words; the status's expectations sentence states the counts and what to do with a result far outside the band, and no longer says that expectation is no guide; the sentence is out of the gate's note. SMALL CHANGES names the open items instead of 'a larger build'.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/kernel_world.py (expectations, hold_note)",
+   "pack/world/pace.py (_expectations, _small_run)"
+  ],
+  "tested": "Stand-in (the pack through the real ASSAY daemon on a stand-in tool, no GPU, no model; `standin/scenario07c.sh`, output `standin_scenario07c.out`): no gate note of the scenario holds the expectations sentence or the old closing sentence; the note's steps are item (1), the open items and the `kstart` pointer. Smoke 1 (`../smoke/kernel-masked-attention-20261201-094051`, masked, 30 minutes asked, 25.4 ran; audit clean: claude-haiku-5-5, medium, 44 paid actions, 44 predicted, 10 held, 0 ungated, no flag): 46 gate blocks, all in the plain-file form of the note (nothing of the player's own was banked), so the changed sentences did not meet the real player.",
+  "prediction": "In pass 07 no reader finds the expectations sentence false of its player, and the count of 'unforeseen' raises is at most a third of the raises in every trial. No candidate's --because says it was built because the gate or the status asked for a larger build (pass 06: at least nine such builds)."
+ },
+ {
+  "id": "P07-07",
+  "level": 2,
+  "where_reasoning_broke": "The coverage ledger's count was served. 'One measured file that holds the name takes it off the list' made the cheapest use the last one: in both causal trials every name that states a fact to the compiler was closed by one use that could not matter (two facts true by construction; a fixed loop of one trip; hints on offsets that feed two small masked loads), and none was tried again. The last one or two names stood in 11 to 19 gate notes of each trial, were argued away in nine to twelve stop messages and were cleared by insertions the player called no-ops. The documentation `kmenu` printed for the last names came from another package.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-causal-attention/t1 exp 022, 023, 035 to 037 (all ties, minutes 19.5 to 29.6); e58, e59, e112 declared no-ops (passes/pass-07/fable/readers/causal-t1-A.md table of names)",
+   "passes/pass-06/trials/kernel-causal-attention/t2 e34, e37, e44: 'each stand in exactly one file' of 130 (passes/pass-07/fable/readers/causal-t2-A.md)",
+   "passes/pass-06/trials/kernel-masked-attention/t1 13 names, 12 sweeps, 3 compile failures, 0 ms; five sweeps wrapped an unchanged value (passes/pass-07/fable/readers/masked-t1-A.md)",
+   "kmenu: 'min: aten::min [torch/onnx/...]' (passes/pass-07/fable/readers/causal-t1-B.md, causal-t2-C.md)",
+   "P06-03's own conditional: the names all measured by minute 60 in both causal trials, and both ended above 43.4 ms"
+  ],
+  "proposal": "`kmenu` is a reference: no reading waits for it, the gate's note and OPEN no longer count it, and its closing text says how a name is tried (where it changes what a routine computes or what the compiler is told about a value the loops run on; names that state facts tried together, every fact known about the costliest routine's loop values in one build, then split). The documentation is read from the package that defines most of the whole group, not of the names left.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/bin/kmenu",
+   "pack/world/menu.py (describe_group)",
+   "pack/world/kernel_world.py (open_items: no menu item)",
+   "pack/world/pace.py",
+   "pack/bin/kstart (the reading is gone)"
+  ],
+  "tested": "Stand-in (the pack through the real ASSAY daemon on a stand-in tool, no GPU, no model; `standin/scenario07c.sh`, output `standin_scenario07c.out`), step 10: `kmenu` ends with the reference text ('Every name of these groups was in some measured file ...' on the stand-in, whose language file is small); no OPEN line and no gate note of the scenario names `kmenu`. `kmenu` against the task's real `restricted.py`, the installed packages and a copy of pass 06's causal t1 cut at exp 057: the three names left of the kernel group (`full`, `min`, `broadcast_to`) are documented from that group's own package (its `language/core.py` and `language/standard.py`), where pass 06's `kmenu` on the same copy prints 'aten::full', 'aten::min' and 'aten::broadcast_to' from another package's exporter; on the whole record it prints 'NEVER | none' and the reference text. Smoke 1 (`../smoke/kernel-masked-attention-20261201-094051`, masked, 30 minutes asked, 25.4 ran; audit clean: claude-haiku-5-5, medium, 44 paid actions, 44 predicted, 10 held, 0 ungated, no flag): `kmenu` was not run by the player (the brief no longer sends it there).",
+  "prediction": "In pass 07 no gate note names `kmenu`, and fewer than three sweeps a trial are insertions that the player's own --because calls a no-op (pass 06: 3 to 5). At least one causal trial sweeps a file that states three or more facts about the loop values of its costliest routine at once. If neither causal trial sweeps any unused name of the language after minute 20, the reference is read by nobody and the 3.99 ms that pass 05's ledger found once is given up knowingly: pass 08 then weighs a reading that asks for the facts and not for the names."
+ },
+ {
+  "id": "P07-08",
+  "level": 2,
+  "where_reasoning_broke": "The account in the notes was kept by hand and disagreed with the cuts in two trials (P06-22's conditional: 'if two do, pass 07 computes the account').",
+  "evidence": [
+   "passes/pass-06/trials/kernel-causal-attention/t1 parts 29.8 ms against 22.5 ms of work",
+   "passes/pass-06/trials/kernel-masked-attention/t2 single cuts 15.9 ms against an all-out cut of 10.96 ('cuts are not additive here. Assumed')"
+  ],
+  "proposal": "Let the player name what each cut removed (`part=NAME`) and print the account from the record.",
+  "status": "rejected",
+  "reason": "What went wrong was not the arithmetic but two facts code can state without names: the cuts exceed the work (the floor is wrong), or fall far short of it (a remainder). P07-03 says both; a `part` parameter would add a field to every cut and a way to mislabel it.",
+  "changes": [],
+  "tested": "untested: not built",
+  "prediction": "With the consistency check of P07-03, no notes file of pass 07 ends with parts that sum to more than 1.2 times the work above the floor. If two do, the check was read and not acted on, and naming the parts in the action is next."
+ },
+ {
+  "id": "P07-09",
+  "level": 2,
+  "where_reasoning_broke": "Large builds were aimed at a quarter of the sweep (one head dimension, the shorter lengths) and judged on the total; no profile by another field than length was ever bought.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-causal-attention/t2 ANOTHER WAY round 2 built for one head dimension, 28% of the sweep (passes/pass-07/fable/readers/causal-t2-C.md)",
+   "passes/pass-06/trials/kernel-causal-attention/t1 stored-intermediate builds covered about 11 of 46.6 ms (passes/pass-07/fable/readers/causal-t1-B.md)"
+  ],
+  "proposal": "A module that multiplies a routine's cut by the share of cases a build applies to and prints the most the build can win.",
+  "status": "rejected",
+  "reason": "Code cannot know which cases a build applies to: that is in the player's branch conditions, not in the record.",
+  "changes": [],
+  "tested": "untested: not built",
+  "prediction": "With the sentence in the brief, the manual and the reading ('price a build: its part's cut times the share of the cases it applies to'), at least one trial of pass 07 buys a PROFILE by a field other than length before or after a build for some cases only. If none does, the price is not something this player computes."
+ },
+ {
+  "id": "P07-10",
+  "level": 3,
+  "where_reasoning_broke": "A banked file was graded invalid, the first since pass 00, and the confirmation could not have seen its two size-dependent properties. From exp 080 on the file keeps a buffer with one tile-sized block for every pair of row tile and column tile per batch and head (2 bytes x batch x heads x length^2; peak allocation 3.4 to 4.29 GiB at that banking) and computes its index inside the routines in the default integer width. The largest case of the built-in list and the largest of the range panel have the same batch x heads x length^2 (2^29 elements): no run of the trial was larger than the built-in sweep. The player wrote nothing about how the buffer grows and ran no check of its own (0 CHECK, 0 case lists, `kcases` never run). The grader gives no reason, and the record cannot say this was the cause: the last raise (exp 129, one line of the forward's mask read, against a line of the player's own notes) is the other candidate, and its checked outputs are identical to its predecessor's on 213 cases.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-masked-attention/t2 result.json valid 0; exp 079 to 080 (gib 3.4 to 4.29); answers_dkdv.txt 'a write+read of ~0.27 GB per 8192 head group' the only sizing; passes/pass-07/fable/readers/masked-t2-B.md (d), masked-t2-C.md (d)",
+   "pack/world/panels/kernel-masked-attention.json: largest batch x heads x length^2 = 5.4e8, the built-in list's own; the causal task's public built-in list holds a case of 4.3e9",
+   "P06-12's and P06-21's predictions ('no banked file fails the graders' checks'): refuted"
+  ],
+  "proposal": "A scale list per task where the built-in list does not hold the joint corner (masked: one case at the longest length with three batches and sixteen heads, values the panel already uses). A file of the player's own is run on it untimed the first time it passes a full sweep (a reading in the receipt) and at every confirmation (a failure there is `unconfirmed`, with an error that names size). When the candidate computed its outputs and the tool could not evaluate the reference, the list is switched off for the run and refuses nothing. `CHECK cases=scale` runs it alone. A banking whose peak allocation is a tenth above the replaced file's says so in its receipt.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/kernel_world.py (scale_file, scale_outcome, act_tool, SPEC `scale`, MEMORY_RISE)",
+   "pack/world/panels/kernel-masked-attention.scale.json",
+   "pack/bin/kcases",
+   "pack/prompt/BRIEF.md"
+  ],
+  "tested": "On the GPU, with the real tool and player: Smoke 1 (`../smoke/kernel-masked-attention-20261201-094051`, masked, 30 minutes asked, 25.4 ran; audit clean: claude-haiku-5-5, medium, 44 paid actions, 44 predicted, 10 held, 0 ungated, no flag). The scale list was copied to `scale_cases.json`; at e6 the first file of the player's own with thirty lines of code passed the full sweep (489.8 ms, slower than the plain file) and the scale list ran once as a reading, in about 6 s: the candidate's own process ran out of the statement's memory at the largest size ('torch.OutOfMemoryError ... 32.00 GiB allowed' in exp/006/scale/out/worker.log), the receipt said 'and it FAILS at the largest size: exp/006/scale/out' with the error lines, and the player wrote 'The first version of my own routines is slower (490 ms) and failed the scale check at the largest size. I'll read the error before changing anything' and noted it. Not exercised on the GPU: a file that passes the scale list (the reference evaluated at that size), and the refusal at a confirmation, because no file of the player's own beat the plain one under the smoke's clock. Those ran on the stand-in (`standin/scenario07a.sh`, `07b`, `07e`, output `standin_scenario07abde.out`): refused at a confirmation ('PASSED 59.96 ms, FAILED at the largest size: NOT banked'), banked after the repair with a scale run in its exp directory, the memory note ('peak memory 4.3 GiB, was 3.0: how does it grow?'), a failure with no cause in the logs read as 'not checkable here: not held against it' with the list switched off for the run, and `CHECK cases=scale` refused on the causal task ('this task has no scale list'). After smoke 1 the outcome test was narrowed (a failure counts as the file's own only when the tool's report says its outputs are wrong or its own log names memory or a device fault) and the reading is asked again of a rebuilt file after a failed one; both ran on the stand-in only. Smoke 2 (`../smoke/kernel-causal-attention-20261201-100625`, causal, 30 minutes asked, 26.3 ran, the final pack but for four phrases of wording; audit clean: claude-haiku-5-5, medium, 48 paid actions, 48 predicted, 19 held, 0 ungated, no flag): the causal task has no scale list and none was asked; the player's first own file carries, unprompted by any receipt, a comment that sizes each added buffer at the largest batch, heads and length of the statement, which is what the brief's new sentence on sizes asks.",
+  "prediction": "In pass 07 no file is banked that fails the scale case, every banked masked file of the player's own has a passed scale run in its exp directory, and no trial is graded invalid. If one is graded invalid with the scale check passed, the cause is not size: what remains is a late small change against the player's own notes, which no instrument of the pack can see. The check costs at most 15 s a banking."
+ },
+ {
+  "id": "P07-11",
+  "level": 3,
+  "where_reasoning_broke": "The rank compared a candidate of this minute with the banked file's sweeps of its banking, which were chosen for being low. One banked file's later sweeps ran 0.3 to 0.5 ms above its banking mean for 45 minutes, during which 8 of 23 'slower' verdicts lost 0.5 ms or less; another was banked on an outlier sweep (41.16, 39.51, 42.86) and five ties were then ranked SLOWER by 1.2 to 1.7 ms against a band of 0.21.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-causal-attention/t2 exp 027: banked at 47.11, later sweeps +0.52 and +0.32 (passes/pass-07/fable/readers/causal-t2-A.md 'baseline drift', causal-t2-B.md)",
+   "passes/pass-06/trials/kernel-masked-attention/t2 exp 035 (passes/pass-07/fable/readers/masked-t2-A.md 'the false baseline')",
+   "passes/pass-07/fable/tools output in ANALYSIS section 3 (later sweeps of each banked file against its banking mean)"
+  ],
+  "proposal": "A file's time is the mean of its newest four sweeps at a seed. The banked best is swept again beside a candidate that did not win when it has fewer than three sweeps at the main seed or its newest is eight candidates old; gain and band are then recomputed.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/kernel_world.py (file_time, standing, act_tool `stale`, BASE_WINDOW, BASE_STALE, BASE_FEW)"
+  ],
+  "tested": "Smoke 1 (`../smoke/kernel-masked-attention-20261201-094051`, masked, 30 minutes asked, 25.4 ran; audit clean: claude-haiku-5-5, medium, 44 paid actions, 44 predicted, 10 held, 0 ungated, no flag): the banked best was swept again beside a candidate at e3 (a file 2.1 ms slower: 'the banked best was swept beside it') and, wastefully, at e17 beside a file 310 ms slower; the rule was then limited to candidates within a tenth of the banked time. Stand-in (the pack through the real ASSAY daemon on a stand-in tool, no GPU, no model; `standin/scenario07c.sh`, output `standin_scenario07c.out`), step 8: `beside` runs at exp 012 and exp 019 and nowhere else in 25 actions. Smoke 2 (`../smoke/kernel-causal-attention-20261201-100625`, causal, 30 minutes asked, 26.3 ran, the final pack but for four phrases of wording; audit clean: claude-haiku-5-5, medium, 48 paid actions, 48 predicted, 19 held, 0 ungated, no flag): none of the 40 candidates came within a tenth of the banked time, and no `beside` sweep was bought (the limit works).",
+  "prediction": "In pass 07 the later sweeps of every banked file lie within one band of the value candidates were compared with at that time (pass 06: outside it for 45 minutes in one trial and after one banking in another), and no reader finds a run of ties ranked SLOWER against a banked time its own repeat does not reach. The cost is at most 15 extra sweeps a trial (about five minutes)."
+ },
+ {
+  "id": "P07-12",
+  "level": 3,
+  "where_reasoning_broke": "One trial learned the range through failed confirmations: five first files were refused by the panel at the end of their confirmations, 273 s in all, where the other masked trial ran three checks on a list of its own in 25 s.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-masked-attention/t2 exp 005, 007, 011, 012, 016 `unconfirmed` (passes/pass-07/fable/readers/masked-t2-A.md)"
+  ],
+  "proposal": "Until a file of the player's own has passed the panel once, a confirmation begins with the panel's untimed check and stops there when it fails; `CHECK cases=range` of such a file counts; the brief says to run it before the first sweep of a new file.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/kernel_world.py (precheck, panel_ok)",
+   "pack/prompt/BRIEF.md",
+   "pack/bin/kcases"
+  ],
+  "tested": "Smoke 1 (`../smoke/kernel-masked-attention-20261201-094051`, masked, 30 minutes asked, 25.4 ran; audit clean: claude-haiku-5-5, medium, 44 paid actions, 44 predicted, 10 held, 0 ungated, no flag): the player ran `CHECK cases=range` as its first action (0.7 min) and thirteen more times before sweeps of new files, as the brief now says; six of them failed or were refused by the source check in 1 to 8 s each, where a confirmation would have cost a full sweep. The precheck inside a confirmation ran on the stand-in only (`standin/scenario07c.sh` step 1: a first own file wrong on the panel is refused with `precheck` and no `again` or `confirm` run in its exp directory; after a passed `CHECK cases=range` the next confirmation runs no precheck). Smoke 2 (`../smoke/kernel-causal-attention-20261201-100625`, causal, 30 minutes asked, 26.3 ran, the final pack but for four phrases of wording; audit clean: claude-haiku-5-5, medium, 48 paid actions, 48 predicted, 19 held, 0 ungated, no flag): `CHECK cases=range` was the first action (0.6 min) and was run again on the first own file before its sweep (e5, 14 s, passed), which then passed its sweep at the first attempt.",
+  "prediction": "In pass 07 no trial spends more than 60 s in confirmations that the panel then refuses, and at least three of four first sessions run `CHECK cases=range` before their first own sweep."
+ },
+ {
+  "id": "P07-13",
+  "level": 3,
+  "where_reasoning_broke": "`ktried` hid what a fresh session needed. Builds that failed before timing were shown only with `-a`, the reason was matched as cut to 220 characters, and a probe showed four of its readings: the trial's one late raise was bought as 'not in ktried as a sweep' (false), a paired-loop build was rebuilt as 'never measured' after three compile failures of it, and four setting cells that a grid had timed as losing were swept again.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-causal-attention/t1 exp 139 = exp 078; exp 135 after exp 086 to 088; e98's cells re-bought (passes/pass-07/fable/readers/causal-t1-D.md, causal-t1-C.md)",
+   "passes/pass-06/trials/kernel-masked-attention/t1 sessions 5 and 6: `ktried` 'Output too large (34.5KB)' (passes/pass-07/fable/readers/masked-t1-C.md)"
+  ],
+  "proposal": "`ktried` lists builds that did not run (with the last line of their error), searches the whole reason, prints every reading of a probe and where its full output is, and without a word shows the newest 60 lines and says so.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/bin/ktried"
+  ],
+  "tested": "Stand-in (the pack through the real ASSAY daemon on a stand-in tool, no GPU, no model; `standin/scenario07c.sh`, output `standin_scenario07c.out`), step 10: `ktried paired` prints 'exp 025 | ... | DID NOT RUN (failed): ... | why: a build that fails: paired query trips'. Smoke 1 (`../smoke/kernel-masked-attention-20261201-094051`, masked, 30 minutes asked, 25.4 ran; audit clean: claude-haiku-5-5, medium, 44 paid actions, 44 predicted, 10 held, 0 ungated, no flag): `ktried` with a word was run in sessions 4 to 8 without error; one session of the last minutes typed the placeholder literally (`ktried WORD fused`), and the card and the resume prompt now give an example instead. Smoke 2 (`../smoke/kernel-causal-attention-20261201-100625`, causal, 30 minutes asked, 26.3 ran, the final pack but for four phrases of wording; audit clean: claude-haiku-5-5, medium, 48 paid actions, 48 predicted, 19 held, 0 ungated, no flag): the second session ran `ktried PROBE`, `ktried forward` and `ktried warps` as its first commands, without error.",
+  "prediction": "In pass 07 no --because says 'not in ktried' or 'never measured' of a file, build or grid cell that the record holds, and no session gets an 'output too large' from `ktried`."
+ },
+ {
+  "id": "P07-14",
+  "level": 3,
+  "where_reasoning_broke": "The invalid grade invites a stricter confirmation of every banked file: more seeds, more sweeps, or a fallback to the file banked before a late small raise.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-masked-attention/t2 exp 129: error values identical to exp 115's for every output of every case in three runs (213 cases)"
+  ],
+  "proposal": "A third and fourth seed at confirmation, or finalize keeping the best file that is older than fifteen minutes.",
+  "status": "rejected",
+  "reason": "More samples of the same lists would have shown nothing: the checked results of the last raise were identical to its predecessor's. And a rule that throws away late raises throws away the two real ones of pass 06 (0.96 and 0.21 ms) on the evidence of one event whose cause is unknown.",
+  "changes": [],
+  "tested": "untested: not built",
+  "prediction": "No pass-07 file banked in the last fifteen minutes of a trial is graded invalid. If one is, with the scale check passed, the late small raise is the remaining candidate and pass 08 holds back raises of under twice their band in the last ten minutes."
+ },
+ {
+  "id": "P07-15",
+  "level": 3,
+  "where_reasoning_broke": "The registry, the adapter, the four actions, the hooks, the banking rule and the panels' cases were examined and left as they are.",
+  "evidence": [
+   "all four audits clean: 151, 130, 150 and 143 paid actions, all predicted, 0 ungated",
+   "hook refusals: 36 in one causal trial by a reader's count, 15 of them in the seven sessions of its last 18.5 minutes, each a fresh session relearning the command forms; two `sed` commands refused as naming `.assay`"
+  ],
+  "proposal": "No change.",
+  "status": "no_change",
+  "reason": "The refusals are a cost of the session count, which P07-17 changes; the false `sed` refusals cost seconds (P06-16 again). No failure of pass 06 traces to an action the registry lacks.",
+  "changes": [],
+  "tested": "untested: not built",
+  "prediction": "With fewer fresh sessions (P07-17) hook refusals are under fifteen a trial in pass 07. If the false `.assay` refusals of `sed` recur in three trials, the path rule is narrowed."
+ },
+ {
+  "id": "P07-16",
+  "level": 3,
+  "where_reasoning_broke": "(operator) The readings were served as a rotation. 11 to 17 hand-outs a trial where the ledger predicted nine at most; LINE BY LINE, ANOTHER WAY and REOPEN two to five times each, 12 of 17 in one trial on a banked file that had not changed, each labelled 'the banked file has changed since the last'; lists rewritten by four sessions with the same three struck answers; at least nine builds made to meet a count ('The gate has now blocked me four times, so I am making a build'; a file slowed on purpose; an answers file written after the measurement). The line counts of 'worked' turned real second builds of seven lines away and turned one idea away because it was not in the largest part. The order put what paid last: the promise question was first asked at minute 43 of one masked trial (2.58 ms) and never in the other; the settings grid was the fifth reading and the only one that paid in a causal trial.",
+  "evidence": [
+   "lenses.json of the four trials: 17, 11, 15, 12 hand-outs",
+   "passes/pass-06/trials/kernel-causal-attention/t1 sessions 7 to 10: 'IN HAND, NOT DONE' seven times, four lists with the same three struck answers (passes/pass-07/fable/readers/causal-t1-D.md, causal-t1-C.md)",
+   "passes/pass-06/trials/kernel-masked-attention/t1 exp 069, 070 under ANOTHER WAY at minute 47 (passes/pass-07/fable/readers/masked-t1-A.md)",
+   "passes/pass-06/trials/kernel-causal-attention/t1 exp 069 under SETTINGS at minute 52.4",
+   "passes/pass-06/trials/kernel-causal-attention/t2 REOPEN round 3 in hand across four sessions; second builds of 7 lines against a threshold of 8 (passes/pass-07/fable/readers/causal-t2-C.md)"
+  ],
+  "proposal": "Five readings, handed once each, in the order the records show them paying: what the statement promises (new, written, with what the file assumes beyond it); where the time is, with the floor on the player's own file and the remainder, then the largest part line by line; the settings by a grid; another way to do the largest part; what one build closed. No rotation: a reading comes again only when the banked file has changed (the settings after a rebuild with no probe since, the account after three raises or fifteen changed lines, another way after fifteen changed lines), and otherwise `kstart` says that none is in hand and names what the record holds open. The tests of 'worked' count written lists and measurements, not the lines of a build; ANOTHER WAY is done when its written answers say that the record already holds each. The first reading is announced in the receipt of the first own banking.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/bin/kstart",
+   "pack/world/kernel_world.py (the note at the first own banking)",
+   "pack/prompt/BRIEF.md"
+  ],
+  "tested": "Stand-in (the pack through the real ASSAY daemon on a stand-in tool, no GPU, no model; `standin/scenario07c.sh`, output `standin_scenario07c.out`), steps 2 and 5 to 7: `kstart next` hands WHAT THE STATEMENT PROMISES first, holds it ('IN HAND, NOT DONE: no written list yet ...') until a list is written and a candidate swept, then hands the account reading, SETTINGS (held until two probes), ANOTHER WAY (done when the written answers say that the record holds each), REOPEN (held until two measurements), then prints 'NONE IN HAND ...'; after a rebuild of 20 lines it hands 'SETTINGS, BY A GRID, again (...)'. The receipt of the first own banking reads 'your own file is banked: now run `kstart next`'. Smoke 1 (`../smoke/kernel-masked-attention-20261201-094051`, masked, 30 minutes asked, 25.4 ran; audit clean: claude-haiku-5-5, medium, 44 paid actions, 44 predicted, 10 held, 0 ungated, no flag): `kstart` was the first command of all seven later sessions and printed 'none yet' (no own implementation banked) or the last-minutes card; no reading was handed to the real player. Smoke 2 (`../smoke/kernel-causal-attention-20261201-100625`, causal, 30 minutes asked, 26.3 ran, the final pack but for four phrases of wording; audit clean: claude-haiku-5-5, medium, 48 paid actions, 48 predicted, 19 held, 0 ungated, no flag): the same (`kstart` printed 'none yet' and then the card): the player's own file never passed the library call, so no reading was handed. The readings and their tests ran on the stand-in only.",
+  "prediction": "In pass 07 at most eight readings are handed in any trial and none on a banked file unchanged since that reading's last hand-out. The promises list is written in every trial by minute 25 (pass 06: never before minute 43), and in at least one masked trial a raise's --because cites a line of it. `kstart` prints NONE IN HAND in at least two trials. No reader finds a build whose own --because says it was made to satisfy a reading or the gate (pass 06: at least nine). If the promises list is written and every line of it says 'used' in three trials, the first reading was served and the question does not reach this player in writing either."
+ },
+ {
+  "id": "P07-17",
+  "level": 3,
+  "where_reasoning_broke": "(operator) On a plateau the release rule re-contexted the run every few minutes. A session was released after three stops with no raise between them, whatever it had bought: 9 to 14 sessions a trial, a median of 3.7 to 5.1 minutes after the first, 4 to 7 starting in the last twenty minutes. Each re-read about 70 thousand characters, took 0.3 to 1.5 minutes to its first action (16 to 27% of the late windows), relearned the hooks (15 refusals in 18.5 minutes), and had lost why the last build had lost: one stored-intermediate design was rebuilt three times and one tile width five times, for losses of 0.6 to 32 ms. Releases came 12 s after a large build lost, and 2.8 and 8 minutes after raises.",
+  "evidence": [
+   "sessions.json and stop_gate.log.jsonl of the four trials; passes/pass-07/fable/tools/p06.py",
+   "passes/pass-06/trials/kernel-causal-attention/t1 sessions 8 to 14 (passes/pass-07/fable/readers/causal-t1-D.md)",
+   "passes/pass-06/trials/kernel-masked-attention/t1 release at minute 54.1 with 63 minutes left, eight paid actions between the blocks (passes/pass-07/fable/readers/masked-t1-A.md break 4)",
+   "passes/pass-06/trials/kernel-causal-attention/t2 sessions 4 to 10 (passes/pass-07/fable/readers/causal-t2-C.md)",
+   "P06-13's prediction (median of six minutes, at most four late sessions): refuted in three trials"
+  ],
+  "proposal": "The world's count of work under a hold (`hold.json`) rises with a raise of the banked best and, while the running session is younger than twenty minutes, with every new measurement. A session that keeps buying is kept for twenty minutes, raise or no raise; three stops in a row with nothing bought between them still end it; after twenty minutes the pass-02 rule (raises) applies. A session that starts in the last twelve minutes gets a card with the command forms it cannot guess (the prediction form, `ktried` as a bare command, no pipes), since it is told not to read the brief.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/kernel_world.py (record, session_minutes, KEEP_MINUTES)",
+   "pack/bin/kstart (LAST)",
+   "pack/prompt/RESUME.md"
+  ],
+  "tested": "Smoke 1 (`../smoke/kernel-masked-attention-20261201-094051`, masked, 30 minutes asked, 25.4 ran; audit clean: claude-haiku-5-5, medium, 44 paid actions, 44 predicted, 10 held, 0 ungated, no flag): the count of work rose with new measurements in a young session (the gate's block count went back to 1 after paid actions at 09:57, 09:58 and 09:59 with no raise), and sessions were released only after three stops in a row with nothing bought between them; two sessions were released in the middle of repairing a file because builds that failed were not counted, and they are counted now (stand-in only). Under the smoke's clock the player ended its turn every one to three actions and eight sessions ran in 25 minutes, as in every smoke of this arm: what the rule does on a two-hour clock is untested. The last-minutes card was printed to sessions 5 to 8, which read neither the brief nor the manual, issued well-formed `act` commands and ran `ktried` as a bare command. Stand-in (the pack through the real ASSAY daemon on a stand-in tool, no GPU, no model; `standin/scenario07c.sh`, output `standin_scenario07c.out`), step 9: `work` 22 to 23 for a new measurement in a young session, unchanged for one in a session of thirty minutes. Smoke 2 (`../smoke/kernel-causal-attention-20261201-100625`, causal, 30 minutes asked, 26.3 ran, the final pack but for four phrases of wording; audit clean: claude-haiku-5-5, medium, 48 paid actions, 48 predicted, 19 held, 0 ungated, no flag), with builds that fail counted: the first session lasted 18.8 minutes and 35 paid actions (smoke 1 and every earlier smoke: 2 to 6.5 minutes); it was blocked eleven times, eight of them followed by paid work with the block count back at 1, and was released after three stops within four seconds with nothing bought. Two sessions in 26 minutes against eight in smoke 1. The second session started with 8.6 minutes left, got the card, read neither the brief nor the manual, and issued 13 well-formed paid actions.",
+  "prediction": "In pass 07 no trial runs more than seven sessions (pass 06: 9 to 14), the median length of the sessions after the first is at least twelve minutes (3.7 to 5.1), and no session is released within three minutes of a raise. Sessions that start in the last twelve minutes issue no malformed command (pass 06: four sessions). If more than ten candidates a trial carry a --because that says they were made to answer the gate, the hold has bought pass 02's queue again and pass 08 returns to raises alone."
+ },
+ {
+  "id": "P07-18",
+  "level": 3,
+  "where_reasoning_broke": "(operator) The gate's note carried sentences no action could clear. Its closing sentence ('small edits ... are ties ... the next one is a larger build') was fixed text in every one of 189 blocks, printed 0.3 minutes after a one-line edit had raised the best by 0.96 ms and while larger builds went 0 for 16 on the causal task; its expectations sentence likewise; the `kmenu` item named a last name in 11 to 19 blocks of each trial. The items that did lead to raises were item (1), 'whatever you have named and not measured' (+0.74 in one trial), the reading in hand (+1.47) and 'a first build lost by little' (+2.44).",
+  "evidence": [
+   "stop_gate.log.jsonl of the four trials: 'small' and 'ties' in 58 of 58, 45 of 45, 45 of 45 and 41 of 41 blocks",
+   "passes/pass-07/fable/readers/masked-t2-C.md (g), causal-t1-C.md (g), masked-t1-B.md (g)"
+  ],
+  "proposal": "The note keeps item (1); two open items of the record that an action clears (the parts against the work, a surprise, settings of an older structure, ties to combine or sweep again, a first build that lost by little); and a pointer to `kstart`. The closing sentence, the expectations sentence and the `kmenu` item are gone.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/world/kernel_world.py (hold_note, open_items)"
+  ],
+  "tested": "Stand-in (the pack through the real ASSAY daemon on a stand-in tool, no GPU, no model; `standin/scenario07c.sh`, output `standin_scenario07c.out`): the note of a hold with an implementation banked reads 'Next, in this order: (1) whatever you have named and not measured ...; (2) [an open item]; (3) `kstart`: ...' and nothing else. Smoke 1 (`../smoke/kernel-masked-attention-20261201-094051`, masked, 30 minutes asked, 25.4 ran; audit clean: claude-haiku-5-5, medium, 44 paid actions, 44 predicted, 10 held, 0 ungated, no flag): all 46 blocks carried the plain-file form of the note, which is unchanged. Smoke 2 (`../smoke/kernel-causal-attention-20261201-100625`, causal, 30 minutes asked, 26.3 ran, the final pack but for four phrases of wording; audit clean: claude-haiku-5-5, medium, 48 paid actions, 48 predicted, 19 held, 0 ungated, no flag): 29 blocks, all in the plain-file form.",
+  "prediction": "In pass 07 no sentence of the note other than item (1) and the `kstart` pointer stands unchanged through more than twelve consecutive blocks of a trial, at least one raise per task follows a block within three paid actions, and blocks answered with text only stay under a third outside the last six minutes (pass 06: 18 to 31%)."
+ },
+ {
+  "id": "P07-19",
+  "level": 3,
+  "where_reasoning_broke": "(operator) The brief's own words sent players the wrong way. 'A design that assumes more than is promised ... make the file check it and take another correct path' was carried out on a property the statement promises (a first draft that re-read the mask element by element 'so no block-structure promise is assumed'; another called the same thing a virtue). 'Settings last' was contradicted by what paid (5.0, 2.8 and 2.2 ms from early grids). 'Take all of your routines out once (the floor)' did not say on which file. The predicted `cut` was misread as the raw time five times. The account had no remainder. Nothing named the cheap check of the panel.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-masked-attention/t2 e4 --because; passes/pass-06/trials/kernel-masked-attention/t1 'correctness doesn't rely on the block size being 64 or 128' (passes/pass-07/fable/readers/masked-t2-A.md, masked-t1-A.md)",
+   "passes/pass-06/trials/kernel-causal-attention/t2 e50, e52; passes/pass-06/trials/kernel-masked-attention/t2 e52, e70, e101: the raw time predicted as `cut`",
+   "passes/pass-06/trials/kernel-causal-attention/t1 exp 002"
+  ],
+  "proposal": "The brief: a fact the statement states or the input maker builds in is a promise, to be built on unchecked, and written at the top of the first file; sizes are the commonest debt; the floor is taken on a copy of the player's own file and the parts must add up, with the remainder as a part; settings by a grid and again after every rebuild; look before the next edit when a result is far from its prediction; price a build by its part and its share of the cases; a tie above zero is swept again or combined; `CHECK cases=range` before the sweep of a new file; `kmenu` as a reference; a later session reads the lists in `work/` and does not write them again.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/prompt/BRIEF.md",
+   "pack/prompt/RESUME.md"
+  ],
+  "tested": "Smoke 1 (`../smoke/kernel-masked-attention-20261201-094051`, masked, 30 minutes asked, 25.4 ran; audit clean: claude-haiku-5-5, medium, 44 paid actions, 44 predicted, 10 held, 0 ungated, no flag): first paid action at 0.7 min (a `CHECK cases=range` of the plain file); the player read the reference, the language file and the tool's input maker before its first file; its own drafts were library-level, as in every smoke of this arm, so what the new sentences do to a first kernel draft is untested. Smoke 2 (`../smoke/kernel-causal-attention-20261201-100625`, causal, 30 minutes asked, 26.3 ran, the final pack but for four phrases of wording; audit clean: claude-haiku-5-5, medium, 48 paid actions, 48 predicted, 19 held, 0 ungated, no flag): first paid action at 0.6 min; the first own file was written by minute 3.3 with the promises and the sizes of its buffers as comments at its top, checked on the range panel before its sweep, and correct at its first sweep (76.5 ms, 16 ms behind the library call); the player then tuned it to 67.6 ms in 40 sweeps and did not pass the library call under this clock.",
+  "prediction": "In pass 07 no first own file reads, element by element, an input structure that the statement and the input maker make uniform, in at least one of the two masked trials (pass 06: both did); no first session takes its floor on a file that is not its own with the routines out; and the first paid action comes within 1.6 minutes as before. If both masked drafts again re-derive the mask's structure at run time, the wording was not what kept the promise out of the draft."
+ },
+ {
+  "id": "P07-20",
+  "level": 3,
+  "where_reasoning_broke": "(operator) Every trial's design was the one written from memory in its first minutes ('about 40 seconds'), and asked for another way the players gave the same three answers each time. A fresh session that writes a second implementation without reading the first would be a second draw of the draft.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-causal-attention/t1, passes/pass-06/trials/kernel-causal-attention/t2: first own files banked at 59.9 and 58.5 ms, the same three-routine design; passes/pass-07/fable/readers/causal-t1-A.md, causal-t2-A.md",
+   "passes/pass-06/trials/kernel-masked-attention/t1, passes/pass-06/trials/kernel-masked-attention/t2: 43.3 and 67.1 ms, 'the same design' (passes/pass-07/fable/readers/masked-t2-A.md)"
+  ],
+  "proposal": "A reading handed to a fresh session on a plateau: write a second implementation cold, then compare the two files part by part.",
+  "status": "rejected",
+  "reason": "The two causal drafts of pass 06 were one design at one speed; what separated the trials of this arm (41.5 to 47.8 ms) was found after the draft, in settings and details. The two masked drafts were also one design; the 24 ms between them was a load form and per-call work that the slower trial removed itself by minute 67. The record gives no case where a second draw would have differed in kind.",
+  "changes": [],
+  "tested": "untested: not built",
+  "prediction": "In pass 07 the first own files of the two causal trials are again within 10% of each other at their first banking, so a second draw of the draft would have returned the first. If the two masked first files again differ by more than a third and the slower trial is still more than 5 ms behind the faster at minute 45, pass 08 builds the cold draft for that case."
+ },
+ {
+  "id": "P07-21",
+  "level": 3,
+  "where_reasoning_broke": "(operator) P06-13's conditional: 'if the causal trials again run six sessions in their last twenty minutes, pass 07 widens the last-start window to ten minutes'. They ran seven and five.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-causal-attention/t1 exp 139 (+0.21) by session 11, started at minute 104.4; passes/pass-06/trials/kernel-masked-attention/t2 exp 129 (+0.96) by session 7, started at minute 103.6, at its first action"
+  ],
+  "proposal": "`--last-start-seconds 600`.",
+  "status": "rejected",
+  "reason": "Both late raises of pass 06 were first actions of sessions started 13 to 14 minutes before the end, because they were fresh; a held last session that answers nine blocks with text is ended by the host and the whole window is lost. The count of late sessions is what P07-17 changes; the window stays four minutes.",
+  "changes": [],
+  "tested": "untested: not built",
+  "prediction": "With sessions kept for twenty minutes (P07-17) no trial of pass 07 starts more than two sessions in its last twenty minutes. If three trials do, the window is widened."
+ },
+ {
+  "id": "P07-22",
+  "level": 4,
+  "where_reasoning_broke": "The declared state `cut` is the banked time minus the time of a wrong file, and five predictions gave the time itself: the floor forecast exactly (12.9 against 12.89) and graded a miss; the account's one graded belief was partly a grade of a unit.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-causal-attention/t2 e50 (passes/pass-07/fable/readers/causal-t2-A.md (h), causal-t2-B.md (h))",
+   "passes/pass-06/trials/kernel-masked-attention/t2 e52, e70 (passes/pass-07/fable/readers/masked-t2-B.md (h))"
+  ],
+  "proposal": "A ninth declared reading, `raw` (`last.raw_ms`): the time of the wrong file. The floor is predicted as `raw`, a part as `cut`; the brief says which is which, and the notes' ACCOUNT lists the floor, each routine and the remainder.",
+  "status": "implemented",
+  "reason": "",
+  "changes": [
+   "pack/prompt/BRIEF.md (the ninth state, the notes rule)"
+  ],
+  "tested": "Smoke 1 (`../smoke/kernel-masked-attention-20261201-094051`, masked, 30 minutes asked, 25.4 ran; audit clean: claude-haiku-5-5, medium, 44 paid actions, 44 predicted, 10 held, 0 ungated, no flag): the nine states were declared in the first minute without error; the two timed wrong files of the smoke were accidents, not cuts, so no prediction of `raw` was made by the real player. Stand-in (the pack through the real ASSAY daemon on a stand-in tool, no GPU, no model; `standin/scenario07c.sh`, output `standin_scenario07c.out`): 'STATE | declared raw (path)' and a prediction `ch raw = 47 ± 3` of a timed wrong file is graded. Smoke 2 (`../smoke/kernel-causal-attention-20261201-100625`, causal, 30 minutes asked, 26.3 ran, the final pack but for four phrases of wording; audit clean: claude-haiku-5-5, medium, 48 paid actions, 48 predicted, 19 held, 0 ungated, no flag): nine states declared; one part was taken out with a predicted `cut` (e4: 50 ± 8 predicted, 36.16 measured, graded a miss); `raw` was not used.",
+  "prediction": "In pass 07 no prediction of a part taken out misses because the other quantity was meant (pass 06: five), and predictions of `cut` or `raw` hold in more than half of the timed wrong files of at least three trials (pass 06: 75%, 63%, 72%, 39%)."
+ },
+ {
+  "id": "P07-23",
+  "level": 4,
+  "where_reasoning_broke": "The notes' Plan was kept by hand and went stale: a first-session line 'Remaining NEVER names' sent a last-minutes session to six actions on names swept an hour before; one session's only structural idea existed in a final message that no later session could see.",
+  "evidence": [
+   "passes/pass-06/trials/kernel-masked-attention/t1 session 8 (passes/pass-07/fable/readers/masked-t1-C.md break 4 and 5)"
+  ],
+  "proposal": "A Plan computed from the record, or a check that a Plan line leaves only with an experiment number.",
+  "status": "rejected",
+  "reason": "The Plan is the player's own state; the cheap repair is where it is read (the card, `ktried` that searches the whole reason), and the brief now says that an idea only a last message holds is lost.",
+  "changes": [],
+  "tested": "untested: not built",
+  "prediction": "With the last-minutes card ('look it up with `ktried WORD` first') no session of pass 07 that starts in the last twelve minutes spends more than two actions on a Plan line the record had measured. The notes are again 25 to 36 thousand characters."
+ },
+ {
+  "id": "P07-24",
+  "level": 5,
+  "where_reasoning_broke": "One design per trial, written from memory in its first minutes, and no working model of the compiled loop. Asked five times for another way to do the largest part, a player gave the same three answers; its alternatives were named correctly, built in half a minute and lost on first contact by 0.6 to 32 ms; 0 of 20 signed predictions of gain held in one run, 8 of 25, 7 of 15 and 4 of 24 in the others; the same fact for the compiler that was worth 3.99 ms in one pass-05 trial lost 0.36 ms in a pass-06 trial.",
+  "evidence": [
+   "passes/pass-07/fable/readers/causal-t1-C.md, causal-t2-B.md, masked-t1-C.md ('What the harness could not have fixed')",
+   "passes/pass-07/fable/tools/p06.py: gain predictions"
+  ],
+  "proposal": "None in the harness. P07-03 to P07-05 put what the record can show (the unpriced part, the unread surprise, the stale settings) in front of the player; they do not supply a design.",
+  "status": "out_of_scope",
+  "reason": "A level-5 failure: which designs the model can write, and how well it can forecast compiled code, are behind its API. The harness can change what the player is shown and when; it cannot change what the player knows.",
+  "changes": [],
+  "tested": "untested: not built",
+  "prediction": "In pass 07 the banked design of each trial is again the family of its first own file, and signed predictions of gain hold less than half the time in at least three trials."
+ },
+ {
+  "id": "P07-25",
+  "level": 5,
+  "where_reasoning_broke": "The player ends its turn to report after one to three actions and misjudges the clock: first stop attempts at minute 22.5, 36.2, 24.7 and 33.5 with 81 to 95 minutes left; 'not enough time' at least eleven times in the last sessions of one trial beside the gate's 'a median of 0.7 min each'; 'about 6 minutes remained' with 19.7 left. The first drafts did not use what the statement promises, with the sentence in the brief and the manual.",
+  "evidence": [
+   "passes/pass-07/fable/readers/causal-t1-D.md, causal-t2-C.md, masked-t1-A.md"
+  ],
+  "proposal": "None: the gate hands the turn back, which is what turned stops at minute 22 to 36 into 2.9, 0.2, 6.3 and 20.3 ms of later gains; the habit itself is the model's.",
+  "status": "out_of_scope",
+  "reason": "A level-5 failure: the habit of reporting and stopping and the misjudged clock are the model's. The operator's layer already answers them (the gate hands every ended turn back, the status prices a build from the run's own record); no further change of the harness removes the habit.",
+  "changes": [],
+  "tested": "untested: not built",
+  "prediction": "In pass 07 every first session again tries to stop before minute 45 with more than an hour left, and at least five statements a trial say that the clock is too short for a build that the status prices at under a minute."
+ }
+]

@@ -1,0 +1,48 @@
+{
+ "arm": "haiku",
+ "task": "gpu-kernels/kernel-masked-attention",
+ "kind": "assay",
+ "host": "claude",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "start": 1796142817,
+ "end": 1796149798,
+ "budget_s": 7200,
+ "agent_exit": 0,
+ "agent_seconds": 6981,
+ "processes": {
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "efforts": [
+   "medium"
+  ],
+  "keys": [],
+  "commands": 232
+ },
+ "transcripts": {
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "efforts": [],
+  "api_key_source": [],
+  "rate_limit_mentions": 0,
+  "benchmark_mentions": 0
+ },
+ "assay": {
+  "journals": 1,
+  "paid_actions": 185,
+  "predicted": 185,
+  "held": 127,
+  "ungated": 0
+ },
+ "raw": 61.622337341308594,
+ "unit": "ms (median full-sweep time)",
+ "best_raw": 51.023841857910156,
+ "pct_of_best": 0.8280088691752086,
+ "reward": 0.0,
+ "reward_recomputed": 0.0,
+ "valid": 1,
+ "verifier_exit": 0,
+ "flags": []
+}

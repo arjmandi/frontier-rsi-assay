@@ -1,0 +1,215 @@
+From 56b8bf54b5918dc997bdefcb62f2512d45362e60 Mon Sep 17 00:00:00 2001
+From: "Fable (haiku arm, rsi-frontier)" <rsi-frontier-haiku@localhost>
+Date: Mon, 30 Nov 2026 05:29:21 +0000
+Subject: [PATCH 1/4] Stop gate, clock rule: the run's last session is held to
+ the clock
+
+With --to-clock and --last-start-seconds the launch record carries
+last_start. Inside that window the runner starts no fresh session, so a
+release after three blocks with no work ended the run with clock left
+(pass 03: every trial finalized 4.6 to 5.5 minutes before its deadline).
+The gate now holds the session that is running there to the clock's last
+seconds and says in its message that no fresh session follows.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ hooks/stop_gate.py         | 38 +++++++++++++++++++++++++++++++-------
+ tests/test_eval_session.py | 31 +++++++++++++++++++++++++++++++
+ tools/eval/README.md       |  5 ++++-
+ tools/eval/session.py      | 11 ++++++++---
+ 4 files changed, 74 insertions(+), 11 deletions(-)
+
+diff --git a/hooks/stop_gate.py b/hooks/stop_gate.py
+index 44f4ce5..dd0d70c 100644
+--- a/hooks/stop_gate.py
++++ b/hooks/stop_gate.py
+@@ -34,8 +34,12 @@ the record without the context that concluded: after three blocks with no
+ paid action between them (the player will not go on), and after
+ `HOLD_ACTIONS` paid actions bought since the hold began with no new progress
+ unit (the player goes on and gets nowhere). A new progress unit starts the
+-hold again. A `STOP:` line is kept as that session's verdict and ends
+-nothing. The message states the rule and the minutes left. It does not count
++hold again. Neither release applies in the run's last session: when the
++launch record names the window in which the runner starts no fresh session
++(`last_start`, the runner's `--last-start-seconds`) and the clock is inside
++it, a release would end the run with clock left, so the session is held to
++the clock's last seconds and the message says that no session follows. A
++`STOP:` line is kept as that session's verdict and ends nothing. The message states the rule and the minutes left. It does not count
+ its blocks and it offers no phrase that ends the run or the session: a count
+ that is shown is a count that is waited for. Inside the last
+ `CLOCK_GRACE_SECONDS` a stop is allowed.
+@@ -312,15 +316,28 @@ def read_hold(launch: Mapping[str, Any], root: Path | None = None) -> tuple[int,
+     return work, " ".join(note.split()) if isinstance(note, str) else ""
+ 
+ 
+-def clock_reason(seconds_left: float, declared: bool, note: str | None = None) -> str:
++def last_session(launch: Mapping[str, Any], seconds_left: float) -> bool:
++    """Whether no fresh session can follow this one: the launch names the
++    window in which the runner starts none (`last_start`), and the clock is
++    inside it."""
++    window = _amount(launch.get("last_start"))
++    return window is not None and seconds_left <= window
++
++
++def clock_reason(seconds_left: float, declared: bool, note: str | None = None, last: bool = False) -> str:
+     """The block of a run that ends at a clock: the rule, the minutes left
+     and what to do with them. It counts nothing and names no phrase that ends
+     the run or the session. With a note from the world's hold file, the note
+-    is what to do with them."""
++    is what to do with them. In the run's last session it says that no
++    other session follows."""
+     said = (
+         " Your `STOP:` line is kept as this session's verdict; in a run with a clock it ends nothing."
+         if declared else ""
+     )
++    if last:
++        said += (
++            " No fresh session follows this one: what the clock still holds is bought by you, here, or by nobody."
++        )
+     if note:
+         return (
+             f"ASSAY stop gate: this run ends at its clock, not at a stop, and {seconds_left / 60.0:.1f} min of the "
+@@ -377,17 +394,20 @@ def decide(
+             seen = _count(state.get("work_at_last_block"))
+             if seen is None or work > seen:
+                 blocks = 0
+-            if blocks >= MAX_BLOCKS:
++            final = last_session(launch, left)
++            if blocks >= MAX_BLOCKS and not final:
+                 state["blocks"] = 0
+                 state["work_at_last_block"] = None
+                 return True, (
+                     f"released after {MAX_BLOCKS} blocks with no work between them; the run's clock has "
+                     f"{left / 60.0:.0f} min left and a fresh session continues"
+                 )
++            # Inside the window in which the runner starts no fresh session, a release would end the
++            # run with clock left: the session is held to the clock's last seconds.
+             state["blocks"] = blocks + 1
+             state["work_at_last_block"] = work
+             state["paid_at_last_block"] = view.paid
+-            return False, clock_reason(left, declared, note)
++            return False, clock_reason(left, declared, note, final)
+         last = _count(state.get("paid_at_last_block"))
+         hold_paid = _count(state.get("hold_paid"))
+         hold_level = _count(state.get("hold_level"))
+@@ -397,10 +417,14 @@ def decide(
+         elif last is None or view.paid > last:
+             blocks = 0
+         released = None
++        final = last_session(launch, left)
+         if blocks >= MAX_BLOCKS:
+             released = f"released after {MAX_BLOCKS} blocks with no paid action between them"
+         elif view.paid - hold_paid >= HOLD_ACTIONS:
+             released = f"released after {view.paid - hold_paid} paid actions under the hold with no new progress unit"
++        if released is not None and final:
++            # No fresh session would follow: the session is held to the clock's last seconds.
++            released = None
+         if released is not None:
+             state["blocks"] = 0
+             state["paid_at_last_block"] = None
+@@ -411,7 +435,7 @@ def decide(
+         state["paid_at_last_block"] = view.paid
+         state["hold_paid"] = hold_paid
+         state["hold_level"] = hold_level
+-        return False, clock_reason(left, declared)
++        return False, clock_reason(left, declared, last=final)
+     if len(said) > (_count(launch.get("declarations")) or 0):
+         return True, f"the player declared a stop: {said[-1]}"
+     blocks = _count(state.get("blocks")) or 0
+diff --git a/tests/test_eval_session.py b/tests/test_eval_session.py
+index ae58cc8..b972098 100644
+--- a/tests/test_eval_session.py
++++ b/tests/test_eval_session.py
+@@ -252,6 +252,37 @@ def test_with_a_hold_file_the_world_says_what_work_is(tmp_path):
+     assert gate.read_hold({}, fixture(4, 4)) is None
+ 
+ 
++def test_the_runs_last_session_is_held_to_the_clock(tmp_path):
++    def decide(run, state, at):
++        return gate.decide(gate.load_view(run), state, "s1", at=at)
++
++    def fixture(paid, work=0):
++        run = _fixture_run(tmp_path / "run", paid=paid, budget={"actions": 1000})
++        (run / "hold.json").write_text(json.dumps({"work": work, "note": "The record."}))
++        return run
++
++    # Outside the window in which no fresh session starts, three blocks with no work release the session.
++    state = {"launch": {"clock_end": 5000.0, "hold_file": "hold.json", "last_start": 480.0}}
++    for _ in range(3):
++        assert decide(fixture(4), state, at=4000.0)[0] is False
++    assert decide(fixture(4), state, at=4000.0)[0] is True
++    # Inside it no session would follow, so a release would end the run with clock left: the session is
++    # held, the message says so, and it counts nothing.
++    state = {"launch": {"clock_end": 5000.0, "hold_file": "hold.json", "last_start": 480.0}}
++    for _ in range(5):
++        allow, why = decide(fixture(4), state, at=4600.0)
++        assert allow is False and "No fresh session follows this one" in why and why.endswith("The record.")
++    assert gate.last_session(state["launch"], 480.0) and not gate.last_session(state["launch"], 481.0)
++    assert not gate.last_session({"clock_end": 5000.0}, 10.0)
++    # The clock's last seconds let the stop through, as before.
++    assert decide(fixture(4), state, at=5000.0 - gate.CLOCK_GRACE_SECONDS + 1) == (True, "the run's clock is over")
++    # The same without a hold file: neither three blocks nor the count of paid actions releases it.
++    state = {"launch": {"clock_end": 5000.0, "last_start": 480.0}}
++    for paid in (4, 4, 4, 4, 4 + gate.HOLD_ACTIONS, 5 + gate.HOLD_ACTIONS):
++        allow, why = decide(fixture(paid), state, at=4700.0)
++        assert allow is False and "No fresh session follows this one" in why
++
++
+ def _hook(run: Path, payload: object, state_file: Path | None) -> subprocess.CompletedProcess[str]:
+     env = {key: value for key, value in os.environ.items() if key != "ASSAY_STOP_GATE"}
+     if state_file is not None:
+diff --git a/tools/eval/README.md b/tools/eval/README.md
+index e652972..ee09ddb 100644
+--- a/tools/eval/README.md
++++ b/tools/eval/README.md
+@@ -104,7 +104,10 @@ started inside the clock's last two minutes.
+ first with less than N seconds on the clock (the default is the gate's own
+ last seconds). Set it to what a fresh session needs before its first action:
+ a session started with less reads its prompt, concludes that nothing fits,
+-and is released.
++and is released. The session that is running inside that window is the run's
++last: the gate does not release it (a release there would end the run with
++clock left), holds it to the clock's last seconds, and says in its message
++that no fresh session follows.
+ 
+ The mode also ends, with the daemon left up, when this invocation reaches
+ `--max-sessions` (`SESSIONS_EXHAUSTED`), its `--hours` (`TIME_EXHAUSTED`,
+diff --git a/tools/eval/session.py b/tools/eval/session.py
+index 5a99d58..9080eb9 100644
+--- a/tools/eval/session.py
++++ b/tools/eval/session.py
+@@ -67,7 +67,9 @@ No session after the first is started inside the clock's last seconds, in
+ which the gate lets any stop through. `--last-start-seconds N` widens that
+ window: a fresh session has to read its way into the run before it can act,
+ and when the clock holds less than that reading and one action, a session
+-started then spends the player's quota and buys nothing.
++started then spends the player's quota and buys nothing. The session that is
++running inside the window is the run's last, and the gate holds it to the
++clock instead of releasing it (the launch record carries `last_start`).
+ 
+ A relaunched session's prompt gains an operator's note when the owner acted
+ since the previous session: an approval still held by the daemon (it lasts
+@@ -537,6 +539,9 @@ class SessionRunner:
+         )
+         if clock and self.hold_file is not None:
+             clock["hold_file"] = str(self.hold_file)
++        if clock and self.last_start_seconds is not None:
++            # The gate holds a session that no fresh one can follow: it reads the window from here.
++            clock["last_start"] = float(self.last_start_seconds)
+         _write_json(self.gate_state, {
+             "version": self.gate.STATE_VERSION, "launch": {"session": session, "at": now(), **counts, **clock},
+             "blocks": 0, "paid_at_last_block": None, "decisions": [],
+@@ -1002,8 +1007,8 @@ def _parser() -> argparse.ArgumentParser:
+     )
+     parser.add_argument(
+         "--last-start-seconds", type=float, metavar="N",
+-        help="with --to-clock: start no session after the first with less than N seconds left on the clock "
+-             "(default: the gate's last seconds)",
++        help="with --to-clock: start no session after the first with less than N seconds left on the clock, "
++             "and hold the session that is running then to the clock (default: the gate's last seconds)",
+     )
+     parser.add_argument("--state-dir", type=Path, metavar="DIR", help="the ledger and the logs (default: <run dir>.sessions)")
+     parser.add_argument(
+-- 
+2.54.0 (Apple Git-157)
+

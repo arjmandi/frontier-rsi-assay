@@ -1,0 +1,101 @@
+From ddf96d92c8c778420939d1de6b491a7d30cdab4b Mon Sep 17 00:00:00 2001
+From: "Fable (haiku arm, rsi-frontier)" <rsi-frontier-haiku@localhost>
+Date: Sun, 29 Nov 2026 10:32:36 +0000
+Subject: [PATCH 3/3] Session mode, --to-clock: no session starts inside the
+ gate's last seconds
+
+Pass 01 of the haiku arm ended every trial with six or seven sessions that
+could buy nothing; the first smoke of pass 02 still showed two. Inside the
+clock's last seconds the gate lets any stop through and a fresh session can
+read its prompt and little more, so the runner ends there.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ CHANGELOG.md               |  2 ++
+ tests/test_eval_session.py | 14 ++++++++++++++
+ tools/eval/README.md       |  3 ++-
+ tools/eval/session.py      |  9 +++++++++
+ 4 files changed, 27 insertions(+), 1 deletion(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 0a22eb3..ef153f7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -17,6 +17,8 @@ Changelog. Dates are UTC.
+   the rule of paid actions stands.
+ - The Stop gate keeps every decision of a run in `stop_gate.log.jsonl`
+   beside its state file, which the runner writes anew at each launch.
++- Under `--to-clock` no session after the first is started inside the clock's
++  last seconds, in which the gate lets any stop through.
+ 
+ ### Changed
+ 
+diff --git a/tests/test_eval_session.py b/tests/test_eval_session.py
+index 69e24bf..0d4a7b9 100644
+--- a/tests/test_eval_session.py
++++ b/tests/test_eval_session.py
+@@ -605,6 +605,20 @@ def test_to_the_clock_a_declared_stop_ends_a_session_and_not_the_run(tmp_path):
+         stop_run(run)
+ 
+ 
++def test_to_the_clock_no_session_starts_inside_the_gates_last_seconds(tmp_path):
++    tmp_path = tmp_path.resolve()
++    run, token = tmp_path / "run", tmp_path / "run.token"
++    _start(run, token)
++    (run / "PLAYER.md").write_text("Scripted.\nassay status\n")
++    try:
++        # A clock shorter than the gate's last seconds: the first session plays, and no second one starts.
++        played = _session(run, "--to-clock", "--hours", "0.02", "--max-sessions", "5")
++        assert "OUTCOME | TIME_EXHAUSTED | 1 session(s)" in played.stdout
++        assert "RELAUNCH" not in played.stdout
++    finally:
++        stop_run(run)
++
++
+ def test_the_stop_file_a_failing_player_and_a_usage_limit(tmp_path):
+     tmp_path = tmp_path.resolve()
+     run, token = tmp_path / "run", tmp_path / "run.token"
+diff --git a/tools/eval/README.md b/tools/eval/README.md
+index 311eb8c..5157b9b 100644
+--- a/tools/eval/README.md
++++ b/tools/eval/README.md
+@@ -97,7 +97,8 @@ what the gate says under a hold. The gate then keeps a held session while
+ `work` rises between its stops, ends it after three blocks with no work
+ between them, whatever was bought, and its message is the clock, one sentence
+ of the rule and the note. Every decision of the gate is kept in
+-`stop_gate.log.jsonl` in the state directory.
++`stop_gate.log.jsonl` in the state directory. No session after the first is
++started inside the clock's last two minutes.
+ 
+ The mode also ends, with the daemon left up, when this invocation reaches
+ `--max-sessions` (`SESSIONS_EXHAUSTED`), its `--hours` (`TIME_EXHAUSTED`,
+diff --git a/tools/eval/session.py b/tools/eval/session.py
+index ebbf31c..6a42248 100644
+--- a/tools/eval/session.py
++++ b/tools/eval/session.py
+@@ -63,6 +63,8 @@ that what an earlier session concluded is to be judged again. `--hold-file
+ FILE` names a JSON file the world keeps current, `{"work": N, "note": "..."}`:
+ with it the gate keeps a held session while `work` rises between its stops and
+ not for any paid action, and says the note in its message.
++No session after the first is started inside the clock's last seconds, in
++which the gate lets any stop through.
+ 
+ A relaunched session's prompt gains an operator's note when the owner acted
+ since the previous session: an approval still held by the daemon (it lasts
+@@ -843,6 +845,13 @@ class SessionRunner:
+                     outcome = "SESSIONS_EXHAUSTED"
+                 elif time.monotonic() >= deadline:
+                     outcome = "TIME_EXHAUSTED"
++                elif (
++                    self.to_clock and launched
++                    and deadline - time.monotonic() <= float(getattr(self.gate, "CLOCK_GRACE_SECONDS", 0))
++                ):
++                    # Inside the clock's last seconds the gate lets any stop through, and a fresh
++                    # session could read its prompt and little more: none is started.
++                    outcome = "TIME_EXHAUSTED"
+                 elif self.max_usd is not None and spent >= self.max_usd:
+                     outcome = "USD_EXHAUSTED"
+                 if outcome is not None:
+-- 
+2.54.0 (Apple Git-157)
+

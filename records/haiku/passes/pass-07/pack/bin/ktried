@@ -1,0 +1,106 @@
+#!/usr/bin/python3
+"""ktried: what this run has already measured, and why. Free: it reads the record and changes nothing.
+
+    ktried                 the newest 60 lines: candidates on the full sweep, builds that failed, parts taken
+                           out, profiles and probes
+    ktried WORD [WORD...]  every line, of the whole run, whose reason, result or script holds every WORD (case
+                           does not matter; the whole reason is searched, not only the part shown)
+    ktried -a [WORD...]    checks and part sweeps as well
+    ktried -n 200 [...]    the newest 200 of them
+
+One line a run: its number (the files are in exp/NNN/), the minute of the run, what ran, how it came out
+against the banked best of that moment (rank, time, gain, changed lines), the earlier run of the very same
+file when there is one, and the reason given with --because. Look here before you buy an experiment.
+"""
+import json, os, sys
+from pathlib import Path
+
+run = Path(os.environ.get("KW_RUN_DIR") or os.environ.get("ASSAY_DEFAULT_RUN_DIR") or ".")
+args = sys.argv[1:]
+everything = "-a" in args
+args = [a for a in args if a != "-a"]
+newest = None
+if "-n" in args:
+    at = args.index("-n")
+    try:
+        newest = int(args[at + 1])
+    except (IndexError, ValueError):
+        sys.exit("ktried: -n takes a number")
+    del args[at:at + 2]
+words = [a.lower() for a in args]
+
+try:
+    lines = (run / ".assay" / "events.jsonl").read_text().splitlines()
+except OSError:
+    sys.exit("ktried: no record found (run it from the run directory)")
+rows = []
+counts = {"best": 0, "tie": 0, "slower": 0, "unconfirmed": 0}
+start = None
+for line in lines:
+    try:
+        event = json.loads(line)
+    except ValueError:
+        continue
+    if not event.get("counts_action"):
+        continue
+    data = (event.get("observation") or {})
+    data = data.get("data", data)
+    last = data.get("last") or {}
+    clock = data.get("clock") or {}
+    action = event.get("action")
+    params = event.get("data") or {}
+    what = action + " " + " ".join(f"{key}={value}" for key, value in params.items() if key != "seconds")
+    rank = last.get("rank")
+    if rank in counts:
+        counts[rank] += 1
+    built = action == "MEASURE" and str(params.get("cases", "")).startswith("all")
+    broke = built and not rank and last.get("raw_ms") is None and last.get("status") in ("failed", "source_rejected", "timed_out")
+    if not everything and not rank and action not in ("PROFILE", "PROBE") and last.get("raw_ms") is None and not broke:
+        continue
+    if rank:
+        result = f"{rank} {last.get('ms')} ms"
+        if last.get("gain") is not None:
+            result += f" gain {last['gain']:+.2f}"
+        if last.get("edit") is not None:
+            result += f" edit {last['edit']}"
+        if last.get("again"):
+            result += " (file swept before)"
+    elif action == "PROFILE" and last.get("passed") and str(params.get("by")) == "range":
+        result = "; ".join(str(part) for part in ((data.get("range") or {}).get("lines") or []))[:420]
+    elif action == "PROFILE" and last.get("passed"):
+        result = "; ".join(str(part) for part in ((data.get("profile") or {}).get("parts") or []))[:260]
+    elif action == "PROBE" and last.get("passed"):
+        probe = data.get("probe") or {}
+        result = "; ".join(f"{key}={value}" for key, value in probe.items()
+                           if key not in ("exp", "script", "of", "ok", "out"))[:700] or "ran"
+        result += f" (all of its output: exp/{last.get('exp')}/probe.out)"
+    elif last.get("raw_ms") is not None:
+        result = f"failed the check, timed {last['raw_ms']} ms" + (
+            f" ({last['cut_ms']:+.2f} against the banked best: a part taken out)" if last.get("cut_ms") is not None else "")
+    elif broke:
+        # A build that never ran is a measurement too: the next session should not build it again unknowing.
+        said = last.get("error")
+        first_line = " ".join(str(said[-1] if isinstance(said, list) and said else said or "").split())[:160]
+        result = f"DID NOT RUN ({last.get('status')}): {first_line}"
+    else:
+        result = str(last.get("status")) + (f" {last.get('ms')} ms" if last.get("ms") is not None else "")
+    total, left = clock.get("min_total"), last.get("min_left")
+    minute = f"{total - left:5.1f}" if isinstance(total, (int, float)) and isinstance(left, (int, float)) else "    ?"
+    why = " ".join(str(event.get("note") or "").split())
+    text = f"exp {last.get('exp') or '---'} | min {minute} | {what} | {result} | why: {why[:300]}"
+    searched = f"{text} {why}".lower()
+    if all(word in searched for word in words):
+        rows.append(text)
+found = len(rows)
+if newest is None and not words:
+    newest = 60
+if newest:
+    rows = rows[-newest:]
+print(f"TRIED | {sum(counts.values())} candidates on the full sweep so far: {counts['best']} raised the best, "
+      f"{counts['tie']} ties, {counts['slower']} slower, {counts['unconfirmed']} unconfirmed | "
+      f"{len(rows)} of {found} line(s) shown" + (f" for {' '.join(words)}" if words else "")
+      + (" (the newest; `ktried WORD` searches the whole run, `ktried -n 200` shows more)" if found > len(rows) else ""))
+for row in rows:
+    print(row)
+if not rows:
+    print("nothing in the record matches" + (f": {' '.join(words)}" if words else ""))

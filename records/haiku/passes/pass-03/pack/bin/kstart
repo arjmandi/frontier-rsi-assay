@@ -1,0 +1,151 @@
+#!/usr/bin/python3
+"""kstart: where a session starts. Free: it reads the record and changes nothing.
+
+It prints the live clock, which session of the run this is, and, for a session after the first, the question
+this session starts from (its lens). The lenses rotate with the session number, so that two sessions in a row
+do not ask the record the same question. A lens is a way of reading, not a list of things to build: what it
+finds is the session's own.
+"""
+import json, os, re, sys, time
+from pathlib import Path
+
+run = Path(os.environ.get("KW_RUN_DIR") or os.environ.get("ASSAY_DEFAULT_RUN_DIR") or ".")
+SHORT_MINUTES = 10.0
+
+LENSES = [
+    ("LINE BY LINE",
+     "Find, from the newest profile and probe in the status, the loop where most of the sweep's time is spent, "
+     "and read that loop in best/candidate.py one line at a time. Beside every line write one of: needed here; "
+     "could run once, outside the loop; could run on fewer elements; could be a cheaper operation that gives the "
+     "same numbers within the task's tolerance; not needed at all. Do the same for the lines of run() that "
+     "execute on every call. Every line you did not mark 'needed here' is a candidate of a few lines: look it up "
+     "with `ktried WORD`, then measure the ones the record does not hold, the cheapest first."),
+    ("THE MENU",
+     "Read the task's restricted-language file in the runtime from its first line to its last and list every "
+     "admitted name that best/candidate.py does not use. Then open the installed library's own source for the "
+     "constructs the banked file does use (Glob and Grep under site-packages) and list the arguments and options "
+     "the file leaves at their defaults. Beside each item write one line: what it could do for the most "
+     "expensive part. Try the three most promising in one PROBE script (the banked part beside the variant, on "
+     "three shapes of different size), then sweep what the probe favours."),
+    ("THE ACCOUNT",
+     "Write a measured account of where the banked best's time goes, with event ids, in the notes. (a) One PROBE "
+     "that times each part of the banked file separately on three shapes of different size from "
+     "builtin_cases.json, not only the largest. (b) For the two largest parts, their cost under the tool's own "
+     "protocol: MEASURE a copy of the file with that part taken out (`last.cut_ms`). (c) What the timed sweep "
+     "holds besides your own routines: read how the runtime times a sweep, and measure that remainder by taking "
+     "everything of yours out. (d) Beside each part, what the arithmetic says it needs at the rate your best "
+     "part reaches. The part farthest from that is the target: name one change for it and measure it."),
+    ("SETTINGS, PART BY PART",
+     "Every setting of the banked file (a size, a count, a flag) was chosen at some moment, for some shape, on "
+     "some earlier version of the file. List each part with its settings, and beside each the event that "
+     "measured it on the file as it is now: most have none. For each part run one PROBE that times a grid of its "
+     "settings on at least two shapes of different size. Where the best setting differs by shape, the file can "
+     "choose by shape. Verify on the tool what the probe favours (`MEASURE cases=all`), and PROFILE a tie."),
+    ("REOPEN",
+     "Run `ktried` with no word and read the reasons. Mark every idea that was closed by (a) one sweep of a "
+     "build that changed two things at once, (b) a build that inherited settings chosen for another "
+     "construction, (c) a probe on one shape, (d) a prediction with no sweep at all, or (e) a rule about the "
+     "tools that was read and never tried. Take the two largest and build each differently from the build that "
+     "lost: one change at a time, with settings of its own."),
+    ("THE RANGE",
+     "The built-in list is one sample of the range the statement supports, and the graders measure the file "
+     "themselves. Read the statement's range and builtin_cases.json side by side, and write a case list of your "
+     "own in work/ of shapes inside the range that the built-in list does not hold: other sizes, the corners, "
+     "the combinations it lacks. `MEASURE cases=file:NAME.json` on the banked file: where is it slow, where does "
+     "it take a slower path, where does it fail? Repair that. A file that ties on the built-in sweep and is "
+     "clearly faster on the range panel is banked as a new best; a file that fails anywhere in the range scores "
+     "nothing."),
+]
+
+
+def minutes_left():
+    try:
+        end = float(os.environ["DEADLINE_EPOCH"]) - float(os.environ.get("KW_RESERVE_SECONDS", "150"))
+    except (KeyError, ValueError):
+        return None
+    return max(0.0, end - time.time()) / 60.0
+
+
+def ended_sessions():
+    place = os.environ.get("KW_SESSIONS_DIR")
+    if not place:
+        return 0
+    try:
+        value = json.loads((Path(place) / "sessions.json").read_text())
+    except (OSError, ValueError):
+        return 0
+    return len(value) if isinstance(value, list) else 0
+
+
+def own_design_banked():
+    """Whether an implementation of the player's own is banked: some full sweep after the first banking raised the
+    best (runs.tsv, column `rank`), and the banked file has at least thirty lines of code."""
+    try:
+        lines = (run / "runs.tsv").read_text().splitlines()
+    except OSError:
+        return True
+    if not lines or "rank" not in lines[0].split("\t"):
+        return True
+    at = lines[0].split("\t").index("rank")
+    raised = any(len(row.split("\t")) > at and row.split("\t")[at] == "best" for row in lines[1:])
+    try:
+        code = [line for line in (run / "best" / "candidate.py").read_text(errors="replace").splitlines()
+                if line.strip() and not line.strip().startswith("#")]
+    except OSError:
+        return raised
+    return raised and len(code) >= 30
+
+
+def unsourced_verified():
+    """Lines under the notes' Verified heading that cite no event (eN or exp NNN): they are Assumed."""
+    try:
+        text = (run / ".assay" / "NOTES.md").read_text(errors="replace")
+    except OSError:
+        return 0, None
+    inside, count, first = False, 0, None
+    for line in text.splitlines():
+        bare = line.strip()
+        if bare.startswith("#") or re.match(r"^\*\*?[A-Z][A-Za-z ]+\*?\*?:?$", bare):
+            inside = "verified" in bare.lower()
+            continue
+        if inside and len(bare) > 30 and not re.search(r"\be\d+\b|\bexp ?\d+\b", bare, re.I):
+            count += 1
+            first = first or bare
+    return count, first
+
+
+def main():
+    left = minutes_left()
+    session = ended_sessions() + 1
+    clock = "no deadline is set" if left is None else f"{left:.1f} min left in which a run may start"
+    print(f"START | session {session} of this run | {clock}")
+    if session == 1:
+        print("LENS  | none: this is the first session. Work as BRIEF.md says.")
+        return 0
+    count, first = unsourced_verified()
+    if count:
+        print(f"NOTES | {count} line(s) under Verified in the notes cite no event, so they are Assumed, whatever "
+              f"their heading. The first: \"{first[:150]}\"")
+    if left is not None and left < SHORT_MINUTES:
+        print("LENS  | SHORT SESSION. Under ten minutes are left: do not start a reading. Run `\"$ASSAY\" status`; if "
+              "NOT YET MEASURED names a tie that was swept once, copy that exp's candidate.py into work/ and MEASURE "
+              "it again. Otherwise make one edit of a few lines to the most expensive loop of best/candidate.py that "
+              "`ktried` does not show, and MEASURE it. A sweep takes seconds: while the status says the clock holds "
+              "one, there is time for one.")
+        return 0
+    if not own_design_banked():
+        print("LENS  | none yet. The banked file is still a plain one: no implementation of this run's own has been "
+              "banked. Do not study it. Write the design you would write for this task into work/candidate.py now and "
+              "MEASURE it; an estimate that it does not fit the minutes left is the least reliable number you have, "
+              "and a failed build leaves the banked best where it is. The lenses are for a file of your own.")
+        return 0
+    name, text = LENSES[(session - 2) % len(LENSES)]
+    print(f"LENS  | {name}. {text}")
+    print("THEN  | Write what the lens found as a short list in a scratch file in work/, strike what `ktried WORD` "
+          "shows was measured, and measure the rest. The lens is where you start: a better idea you meet on the "
+          "way comes first. Only after your list is written, read the notes.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

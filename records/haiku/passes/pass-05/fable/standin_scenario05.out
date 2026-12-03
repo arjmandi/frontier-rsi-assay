@@ -1,0 +1,88 @@
+STARTED | kernel-masked-attention | local simulator | single run | no action-idle lease | no replay recovery
+ENV | T=/tmp/kw05c-224562
+== 1. plain file, then an own implementation with a slow path for head dims the list lacks
+RESULT | PREDICTED | result matched the prediction
+KEY DELTA | last step (before -> after)
+RESULT | PREDICTED | result matched the prediction
+KEY DELTA | last step (before -> after)
+== 2. three candidates: a raise with a positive centre and a wide band (foreseen), two ties
+RESULT | PREDICTED | result matched the prediction
+KEY DELTA | last step (before -> after)
+RESULT | PREDICTED | result matched the prediction
+KEY DELTA | last step (before -> after)
+RESULT | PREDICTED | result matched the prediction
+KEY DELTA | last step (before -> after)
+RESULT | PREDICTED | result matched the prediction
+KEY DELTA | last step (before -> after)
+-- status: expectations, OPEN (range due, floor unknown, kmenu once)
+OPEN (named in the record, not measured): (1) the range panel has never been read group by group. `PROFILE by=range` times your file on the panel's groups (the values the built-in list never holds, and the sizes it leaves empty) beside the plain file of this run. A group on which your file is no faster than the plain file is a path of yours that hands those inputs to a slower routine: inside the statement's range, in no case of the built-in sweep, and hidden in the panel's total; (2) the floor is unknown: no file with all of your routines taken out has been timed on the full sweep (a wrong file is timed before it is checked, `last.raw_ms`). Without it no share of the sweep can be given to any part, and 'the largest part' is a guess; (3) `kmenu`: 1 admitted names were measured in one routine of your file and never in the others (1 placements never measured), and 0 names of the groups your routines are written with were in no measured file. A name that tied in one routine was tried in one place. One placement per sweep, the largest routine first; 'does not apply' is said by the build or the check, not by you. This line counts what code can count. It cannot see the ideas you have not had, so a short list here is not a finding that nothing is left: what you can name and have not measured comes first.
+-- hold note
+The record, read by code: the banked best is 55.05 ms (exp 003, banked at minute 0.1 of the run); new candidates swept since then: 3. A full sweep costs 0 s here; writing a candidate is a minute or two, and a failed build leaves the banked best where it is. Next, in this order: (1) whatever you have named and not measured (in your last message, in the notes, in a list in work/), whatever you expect of it: build it and MEASURE it; only its sweep in `ktried` closes it; (2) the range panel has never been read group by group: `PROFILE by=range` times your file on the panel's groups beside the plain file, and a group on which it is no faster than the plain file is a path of yours that hands those inputs to a slower routine, inside the statement's range. The built-in sweep has no such case and the panel's total hides it; (3) the floor is unknown: no file with all of your routines taken out has been timed on the full sweep (a wrong file is timed before it is checked: `last.raw_ms`). Until it is, no share of the sweep can be given to any part, and the largest part is a guess; (4) when those are done or you can name nothing: run `kstart next`. It hands you a way of reading that this run has not used yet, and that reading makes a list of candidates. Writing and measuring that list is work, not the end of the turn. A setting already in `ktried` is not on it.
+== 3. PROFILE by=range on the banked file: the head_dim group lags
+RESULT | PREDICTED | result matched the prediction
+KEY DELTA | last step (before -> after)
+OPEN (named in the record, not measured): (1) on the range panel's group 'head_dim 192/32/96 (not in the built-in list)' (3 cases) your file is 0.99 times the plain file's speed, against 4.82 times on its best group (exp 007). Those inputs are inside the statement's range and your file takes a slow path on them: give them routines of your own, then `PROFILE by=range` again. A repair does not move the built-in sweep, so it is banked by range: `MEASURE cases=range` first (faster on the panel than the banked best), then `MEASURE cases=all` (a tie banks it); (2) the floor is unknown: no file with all of your routines taken out has been timed on the full sweep (a wrong file is timed before it is checked, `last.raw_ms`). Without it no share of the sweep can be given to any part, and 'the largest part' is a guess; (3) `kmenu`: 1 admitted names were measured in one routine of your file and never in the oth
+== 4. the floor: every routine taken out
+RESULT | PREDICTED | result matched the prediction
+KEY DELTA | last step (before -> after)
+THE FLOOR: the smallest time the tool has reported for any file of this run on the full sweep, right or wrong, is 20.0 ms (exp 008). If that file had all of your routines taken out, 35.05 ms of the banked time is your work and the rest is the tool's; a part's share is its share of your work, not of the sweep. OPEN (named in the record, n
+== 5. the slow path repaired: PROFILE by=range, cases=range, then a tie banks it by range
+RESULT | PREDICTED | result matched the prediction
+KEY DELTA | last step (before -> after)
+OPEN (named in the record, not measured): (1) on the range panel's group 'head_dim 192/32/96 (not in the built-in list)' (3 cases) your file is 0.99 times the plain file's speed, against 4.82 times on its best group (exp 007). Those inputs are inside the statement's range and your file takes a slow path on them: give them routines of your own, then `PROFILE by=range` again. A repair does not move the built-in sweep, so it is banked by range: `MEASURE cases=range` first (faster on the panel than the banked 
+RESULT | SURPRISE | prediction missed: ch gain = 1 ± 0.9 | ch gain = 4.85
+KEY DELTA | last step (before -> after)
+RESULT | PREDICTED | result matched the prediction
+KEY DELTA | last step (before -> after)
+OPEN (named in the record, not measured): (1) `kmenu`: 1 admitted names were measured in one routine of your file and never in the others (1 placements never measured), and 0 names of the groups your routines are written with were in no measured file. A name that tied in one routine was tried in one place. One placement per sweep, the largest routine first; 'does not apply' is said by the build or the check, not by you. This line counts what code can count. It cannot see the ideas you have not had, so a short list here is not a finding that nothing is left: what you can name and have not measured comes f
+== 6. the leans combined: struck. An orphan and its second build.
+RESULT | PREDICTED | result matched the prediction
+KEY DELTA | last step (before -> after)
+RESULT | SURPRISE | prediction missed: ch gain = 1 ± 0.5 | ch gain = -0.59
+KEY DELTA | last step (before -> after)
+RESULT | SURPRISE | prediction missed: ch gain = 1 ± 0.5 | ch gain = -0.47
+KEY DELTA | last step (before -> after)
+OPEN (named in the record, not measured): (1) `kmenu`: 1 admitted names were measured in one routine of your file and never in the others (1 placements never measured), and 0 names of the groups your routines are written with were in no measured file. A name that tied in one routine was tried in one place. One placement per sweep, the largest routine first; 'does not apply' is said by the build or the check, not by you. This line counts what code can count. It cannot see the ideas you have not had, so a short list here is not a finding that nothing is left: what you can name and have not measured comes first.
+== 7. the price of a sweep rises
+THE PRICE ROSE: a sweep cost about 0 s in this run and costs about 10 s since exp 015. Whatever that file added is paid again in every later experiment: the clock now holds that many fewer. Find what it is and weigh its gain against the sweeps it takes. YOUR EXPECTATIONS: of the 3 raises of the best so far, 1 wer
+-- hold note
+The record, read by code: the banked best is 55.03 ms (exp 011, banked at minute 1.0 of the run); new candidates swept since then: 9. A full sweep costs 10 s here; your 3 candidates of 15 changed lines or more took a median of 0.0 min each from the action before to their own sweep, and that, not an estimate, is the price of a build. Your expectations in this run: of the 3 raises of the best so far, 1 were candidates whose gain you had predicted at zero or below, or not at all. 'Low prior', 'I expect a tie', 'no mechanism I can point to' and 'too small' are those same predictions: they close nothing here. A sweep cost about 0 s in this run and costs about 10 s since exp 015: something in the file makes every later experiment that much dearer. Find what, and decide whether its gain is worth the sweeps it takes away. Next, in this order: (1) whatever you have named and not measured (in your last message, in the notes, in a list in work/), whatever you expect of it: build it and MEASURE it; only its sweep in `ktried` closes it; (2) `kmenu`: 1 admitted names were measured in one routine of your file and never in the others (1 routine placements never measured), and 0 names of the groups your routines are written with were in no measured file. One placement per sweep, the largest routine first; only a refusal by the build or the check says 'does not apply'; (3) when those are done or you can name nothing: run `kstart next`. It hands you a way of reading that this run has not used yet, and that reading makes a list of candidates. Writing and measuring that list is work, not the end of the turn. A setting already in `ktried` is not on it.
+== free commands
+MENU  | the names the task's language admits (/srv/rsi/arms/haiku/passes/pass-05/fable/standin/runtime/restricted.py), against the 21 file(s) this run has put through an action, routine by routine. A name counts for a routine only when a file that was measured held it in that routine.
+GROUP | ATTRIBUTES: 2 names, 2 never used. No routine of the banked file is written with this group (`kmenu ATTRIBUTES` lists it).
+GROUP | LIB_NAMES: 3 names, 3 never used. No routine of the banked file is written with this group (`kmenu LIB_NAMES` lists it).
+GROUP | KERNEL_NAMES: 4 names. Routines of the banked file written with it: fa, fb.
+ONCE  | delta: measured in fa (exp 004: tie +0.07). Never in: fb.
+THEN  | Three lists, one line of your own for every entry, in a file in work/. NEVER: what the world offers and no file of this run held. ONCE: a name that was measured in one routine and never in the others: one placement that tied or lost says nothing about the next routine, and nothing about anot
+
+  11 | batch=1 head_dim=64 heads=8 length=8192 | a combination the list lacks
+  12 | batch=1 head_dim=128 heads=8 length=6000 | values the list lacks: length=6000
+  13 | batch=2 head_dim=64 heads=8 length=5120 | values the list lacks: length=5120
+RANGE | the panel by groups, read at exp 009 (the banked file). A group on which the file is no faster than the plain file is a path that hands those inputs to a slower routine:
+      | r1 values the built-in list holds, other sizes: 8 cases, 3.2 ms; the plain file (exp 001) 15.9 ms: 4.97 times faster
+      | r2 heads 16/4 (not in the built-in list): 2 cases, 0.81 ms; the plain file (exp 001) 4.0 ms: 4.94 times faster
+      | r3 head_dim 192/32/96 (not in the built-in list): 3 cases, 1.2 ms; the plain file (exp 001) 6.03 ms: 5.03 times faster
+
+START | session 1 of this run | 55.2 min left in which a run may start
+LENS  | none: this is the first session. Work as BRIEF.md says; `kstart next` hands you a way of reading whenever you can name no further change.
+START | session 1 of this run | 55.2 min left in which a run may start
+LENS  | LINE BY LINE. Read the most expensive routine of best/candidate.py one line at a time. Which routine that is, a part taken out says (`ktried taken` list
+THEN  | Write the list the lens makes in a scratch file in work/ (one line an item, nothing left out because you expect little of it), strike with `ktried WORD`
+START | session 1 of this run | 55.2 min left in which a run may start
+LENS  | THE MENU, ROUTINE BY ROUTINE. Run `kmenu`. It sets the names the task's language admits against your file, routi
+THEN  | Write the list the lens makes in a scratch file in work/ (one line an item, nothing left out because you expect 
+START | session 1 of this run | 55.2 min left in which a run may start
+LENS  | none: this is the first session. Work as BRIEF.md says; `kstart next` hands you a way of reading whenever you ca
+LENS  | EVERY CALL, AND THE FLOOR. A sweep is many cases, an
+LENS  | THE PATHS. Your file does not treat every input alik
+LENS  | REOPEN. Run `"$ASSAY" status` and read OPEN, then `k
+LENS  | SETTINGS, BY A GRID. Settings come last, and by a gr
+LENS  | LINE BY LINE. Read the most expensive routine of bes
+[["LINE BY LINE", 1], ["THE MENU, ROUTINE BY ROUTINE", 1], ["EVERY CALL, AND THE FLOOR", 1], ["THE PATHS", 1], ["REOPEN", 1], ["SETTINGS, BY A GRID", 1], ["ROUND", 1], ["LINE BY LINE", 1]]
+TRIED | 15 candidates on the full sweep so far: 3 raised the best, 3 ties, 9 slower, 0 unconfirmed | 3 line(s) shown
+exp 018 | min   1.9 | MEASURE cases=all | slower 59.3 ms gain -4.28 edit 3 | why: dear 14
+exp 019 | min   2.1 | MEASURE cases=all | slower 510.31 ms gain -455.29 edit 3 | why: dear 14
+exp 020 | min   2.3 | MEASURE cases=all | slower 511.3 ms gain -456.28 edit 3 | why: dear 14
+TRIED | 15 candidates on the full sweep so far: 3 raised the best, 3 ties, 9 slower, 0 unconfirmed | 2 line(s) shown for range
+exp 007 | min   0.8 | PROFILE by=range | r1 values the built-in list holds, other sizes: 8 cases, 3.3 ms; the plain file (exp 001) 15.9 ms: 4.82 times faster; r2 heads 16/4 (not in the built-in list): 2 cases, 0.87 ms; the plain file (exp 001) 4.0 ms: 4.6 times faster; r3 head_dim 192/32/96 (not in the built-in list): 3 cases, 6.1 ms; the plain file (exp 001) 6.03 ms: 0.99 times faster | why: rang
+exp 009 | min   1.0 | PROFILE by=range | r1 values the built-in list holds, other sizes: 8 cases, 3.2 ms; the plain file (exp 001) 15.9 ms: 4.97 times faster; r2 heads 16/4 (not in the built-in list): 2 cases, 0.81 ms; the plain file (exp 001) 4.0 ms: 4.94 times faster; r3 head_dim 192/32/96 (not in the built-in list): 3 cases, 1.2 ms; the plain file (exp 001) 6.03 ms: 5.03 times faster | why: rep

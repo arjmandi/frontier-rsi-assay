@@ -1,0 +1,82 @@
+[
+ {
+  "batch": 1,
+  "heads": 8,
+  "length": 256,
+  "head_dim": 128,
+  "block_size": 128,
+  "density": 0.4
+ },
+ {
+  "batch": 2,
+  "heads": 8,
+  "length": 257,
+  "head_dim": 64,
+  "block_size": 64,
+  "density": 0.1
+ },
+ {
+  "batch": 1,
+  "heads": 16,
+  "length": 300,
+  "head_dim": 128,
+  "block_size": 128,
+  "density": 0.25
+ },
+ {
+  "batch": 2,
+  "heads": 4,
+  "length": 1000,
+  "head_dim": 64,
+  "block_size": 128,
+  "density": 0.17
+ },
+ {
+  "batch": 1,
+  "heads": 8,
+  "length": 2047,
+  "head_dim": 128,
+  "block_size": 64,
+  "density": 0.33
+ },
+ {
+  "batch": 3,
+  "heads": 8,
+  "length": 4097,
+  "head_dim": 64,
+  "block_size": 64,
+  "density": 0.4
+ },
+ {
+  "batch": 1,
+  "heads": 8,
+  "length": 8191,
+  "head_dim": 64,
+  "block_size": 128,
+  "density": 0.1
+ },
+ {
+  "batch": 1,
+  "heads": 8,
+  "length": 3072,
+  "head_dim": 96,
+  "block_size": 64,
+  "density": 0.2
+ },
+ {
+  "batch": 2,
+  "heads": 4,
+  "length": 2049,
+  "head_dim": 32,
+  "block_size": 128,
+  "density": 0.3
+ },
+ {
+  "batch": 1,
+  "heads": 2,
+  "length": 1024,
+  "head_dim": 192,
+  "block_size": 64,
+  "density": 0.15
+ }
+]

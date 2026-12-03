@@ -1,0 +1,108 @@
+#!/usr/bin/python3
+"""kcases: what the built-in case list is made of, and what the range panel adds. Free: it reads two files.
+
+The full sweep times the built-in list as one total, so every choice made "by the sweep" is made by whatever
+that list holds most of. This prints the list's composition: each field's values with their counts, the fields
+that never vary, the values of one field at which another field takes a single value (two things the list
+cannot tell apart), and then the range panel (range_cases.json), case by case, with what each holds that the
+built-in list does not. It reads builtin_cases.json and range_cases.json in the run directory and nothing else.
+
+    kcases            the composition, the confounds, the panel
+    kcases FIELD      the cases of the built-in list counted by FIELD against every other field
+"""
+import json, os, sys
+from pathlib import Path
+
+run = Path(os.environ.get("KW_RUN_DIR") or os.environ.get("ASSAY_DEFAULT_RUN_DIR") or ".")
+SKIP = ("index", "seed")
+WIDE = 14       # a field with more values than this is shown as a range with its most frequent values
+
+
+def load(name):
+    try:
+        value = json.loads((run / name).read_text())
+    except (OSError, ValueError):
+        return []
+    return [case for case in value if isinstance(case, dict)] if isinstance(value, list) else []
+
+
+def counts(cases, field):
+    table = {}
+    for case in cases:
+        table[case.get(field)] = table.get(case.get(field), 0) + 1
+    return dict(sorted(table.items(), key=lambda item: (str(type(item[0])), item[0])))
+
+
+def shown(table):
+    if len(table) <= WIDE:
+        return ", ".join(f"{value} x{count}" for value, count in table.items())
+    values = [value for value in table if isinstance(value, (int, float))]
+    top = sorted(table.items(), key=lambda item: -item[1])[:5]
+    return (f"{len(table)} values from {min(values)} to {max(values)}; most frequent: "
+            + ", ".join(f"{value} x{count}" for value, count in top))
+
+
+def main():
+    builtin = load("builtin_cases.json")
+    if not builtin:
+        print("CASES | no builtin_cases.json in the run directory")
+        return 0
+    fields = [field for field in builtin[0] if field not in SKIP]
+    wanted = next((arg for arg in sys.argv[1:] if not arg.startswith("-")), None)
+    if wanted:
+        if wanted not in fields:
+            print(f"CASES | no field {wanted}; the fields are: {', '.join(fields)}")
+            return 0
+        for value, count in counts(builtin, wanted).items():
+            part = [case for case in builtin if case.get(wanted) == value]
+            rest = "; ".join(f"{field}: {shown(counts(part, field))}" for field in fields if field != wanted)
+            print(f"{wanted}={value} | {count} case(s) | {rest}")
+        return 0
+    print(f"CASES | the built-in list: {len(builtin)} cases. The full sweep is their total, so the largest cases "
+          "decide it, and a choice made by the sweep is made by them.")
+    constant = []
+    for field in fields:
+        table = counts(builtin, field)
+        if len(table) == 1:
+            constant.append(f"{field}={next(iter(table))}")
+        print(f"FIELD | {field}: {shown(table)}")
+    if constant:
+        print(f"NEVER | these never vary in the built-in list: {', '.join(constant)}. The sweep cannot show what your "
+              "file does at any other value of them.")
+    # Two things the list cannot tell apart: at some values of one field, another field takes a single value
+    # although it varies over the list.
+    for first in fields:
+        table = counts(builtin, first)
+        if len(table) < 2 or len(table) > 40:
+            continue
+        for second in fields:
+            if second == first or len(counts(builtin, second)) < 2:
+                continue
+            tied = {}
+            for value, count in table.items():
+                seen = {case.get(second) for case in builtin if case.get(first) == value}
+                if len(seen) == 1 and count >= 3:
+                    tied.setdefault(next(iter(seen)), []).append(value)
+            for only, values in tied.items():
+                if len(values) < len(table):
+                    print(f"TIED  | every case with {first} in {values} has {second}={only}: at those values of "
+                          f"{first} the sweep measures {second}={only} alone.")
+    panel = load("range_cases.json")
+    if not panel:
+        print("PANEL | this task has no range panel")
+        return 0
+    print(f"PANEL | the range panel (range_cases.json): {len(panel)} cases inside the statement's range that the "
+          "built-in list does not hold. `MEASURE cases=range` times your file on them with the banked best beside "
+          "it; a file that ties on the sweep and is faster here is banked.")
+    have = {field: set(counts(builtin, field)) for field in fields}
+    combos = {tuple(case.get(field) for field in fields) for case in builtin}
+    for number, case in enumerate(panel, 1):
+        new = [f"{field}={case.get(field)}" for field in fields if case.get(field) not in have[field]]
+        what = ("values the list lacks: " + ", ".join(new)) if new else (
+            "a combination the list lacks" if tuple(case.get(field) for field in fields) not in combos else "in the list")
+        print(f"  {number:>2} | " + " ".join(f"{field}={case.get(field)}" for field in fields) + f" | {what}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

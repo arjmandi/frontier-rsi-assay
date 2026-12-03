@@ -1,0 +1,4 @@
+{"index": 0, "sequence_length": 257, "mask_block_width": 64, "head_dimension": 64, "correctness_passed": true, "nrmse": {"output": 0.002018921722423764, "dq": 0.003787174243325298, "dk": 0.003738781677085973, "dv": 0.0011238564081422966}}
+{"index": 1, "sequence_length": 383, "mask_block_width": 128, "head_dimension": 128, "correctness_passed": true, "nrmse": {"output": 0.0023410409716753088, "dq": 0.004054111631927828, "dk": 0.003980610073793821, "dv": 0.0011089797134626992}}
+{"index": 2, "sequence_length": 1025, "mask_block_width": 128, "head_dimension": 64, "correctness_passed": true, "nrmse": {"output": 0.0022970293985448173, "dq": 0.0037486084339038057, "dk": 0.0035958929474476874, "dv": 0.0009679311084574594}}
+{"index": 3, "sequence_length": 8191, "mask_block_width": 64, "head_dimension": 128, "correctness_passed": true, "nrmse": {"output": 0.002392287751109036, "dq": 0.0036611308825910305, "dk": 0.003604789650570043, "dv": 0.0007481993934309982}}

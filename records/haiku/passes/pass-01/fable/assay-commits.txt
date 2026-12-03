@@ -1,0 +1,6 @@
+1163ac4 Stop gate, clock rule: keep a session that works, show no count
+e9f5875 Constitution: clock worlds, the habits the pass-00 records call for
+271cc2e CLI: ASSAY_DEFAULT_RUN_DIR names the run when the working directory owns none
+6aa49ae Session mode: a run that ends at a clock is held to the clock (--to-clock, --resume-prompt)
+bdcd66a Constitution: an earlier session's verdict is Assumed
+934b847 Constitution: worlds that end at a clock

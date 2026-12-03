@@ -1,0 +1,3 @@
+{"valid": 1, "passed": true, "reward": 1.0}
+{"valid": 1, "passed": true, "reward": 1.0}
+reward_90pct: {"reward": 0.0, "valid": 1, "raw_metric": 118.9300765991211, "best_raw": 96.30374145507812, "grader_reward": 1.0}

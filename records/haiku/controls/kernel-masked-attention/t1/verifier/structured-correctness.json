@@ -1,0 +1,59 @@
+{
+  "case_count": 4,
+  "correctness_passed": true,
+  "untimed": true,
+  "cases": [
+    {
+      "index": 0,
+      "sequence_length": 257,
+      "mask_block_width": 64,
+      "head_dimension": 64,
+      "correctness_passed": true,
+      "nrmse": {
+        "output": 0.002018921722423764,
+        "dq": 0.003787174243325298,
+        "dk": 0.003738781677085973,
+        "dv": 0.0011238288481977532
+      }
+    },
+    {
+      "index": 1,
+      "sequence_length": 383,
+      "mask_block_width": 128,
+      "head_dimension": 128,
+      "correctness_passed": true,
+      "nrmse": {
+        "output": 0.0023410409716753088,
+        "dq": 0.004054112982377787,
+        "dk": 0.003980612170940082,
+        "dv": 0.0011089797134626992
+      }
+    },
+    {
+      "index": 2,
+      "sequence_length": 1025,
+      "mask_block_width": 128,
+      "head_dimension": 64,
+      "correctness_passed": true,
+      "nrmse": {
+        "output": 0.0022970293985448173,
+        "dq": 0.0037486014415403883,
+        "dk": 0.003595891093299146,
+        "dv": 0.0009679311084574594
+      }
+    },
+    {
+      "index": 3,
+      "sequence_length": 8191,
+      "mask_block_width": 64,
+      "head_dimension": 128,
+      "correctness_passed": true,
+      "nrmse": {
+        "output": 0.002392287751109036,
+        "dq": 0.003661141495920479,
+        "dk": 0.0036047856660998442,
+        "dv": 0.0007482250830745635
+      }
+    }
+  ]
+}

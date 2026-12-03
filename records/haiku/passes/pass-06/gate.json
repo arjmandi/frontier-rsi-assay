@@ -1,0 +1,55 @@
+{
+ "arm": "haiku",
+ "pass": "pass-06",
+ "ok": true,
+ "problems": [],
+ "override": "",
+ "smokes": [
+  {
+   "task": "gpu-kernels/kernel-masked-attention",
+   "flags": [],
+   "assay": {
+    "journals": 1,
+    "paid_actions": 39,
+    "predicted": 39,
+    "held": 26,
+    "ungated": 0
+   }
+  }
+ ],
+ "ledger": {
+  "entries": 22,
+  "by_level": {
+   "1": {
+    "implemented": 1,
+    "no_change": 0,
+    "out_of_scope": 0,
+    "rejected": 1
+   },
+   "2": {
+    "implemented": 4,
+    "no_change": 0,
+    "out_of_scope": 0,
+    "rejected": 2
+   },
+   "3": {
+    "implemented": 4,
+    "no_change": 1,
+    "out_of_scope": 0,
+    "rejected": 5
+   },
+   "4": {
+    "implemented": 1,
+    "no_change": 0,
+    "out_of_scope": 0,
+    "rejected": 1
+   },
+   "5": {
+    "implemented": 0,
+    "no_change": 0,
+    "out_of_scope": 2,
+    "rejected": 0
+   }
+  }
+ }
+}

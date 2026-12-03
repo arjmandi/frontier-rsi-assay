@@ -1,0 +1,91 @@
+#!/usr/bin/python3
+"""kmenu: the coverage ledger of the task's language. Free: it reads files and changes nothing.
+
+The task's runtime holds the file that defines its restricted language. That file lists, in groups, every name
+a candidate may use. kmenu reads those groups from the task's own file (it holds no list of its own) and sets
+them against every file this run has put through an action: which admitted names no file of this run ever
+used. What the world offers and the record never exercised is where a search that has run out of ideas looks
+next; whether an unused name could help is yours to find out, by reading what it does and measuring it.
+
+    kmenu             every group your routines are written with: the names no measured file held (NEVER), the
+                      names measured in one routine and never in the others (ONCE), and the names the banked
+                      file holds in one routine and not in the others (KEPT)
+    kmenu GROUP       one group in full (as the task's file names it), used and unused
+    kmenu --count     one line: the counts
+"""
+import json, os, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "world"))
+import menu  # noqa: E402
+
+run = Path(os.environ.get("KW_RUN_DIR") or os.environ.get("ASSAY_DEFAULT_RUN_DIR") or ".")
+runtime = Path(os.environ.get("KW_RUNTIME") or "/opt/runtime")
+
+
+SHOWN = 6       # routines named on one line
+
+
+def names(routines):
+    return ", ".join(routines[:SHOWN]) + (f" and {len(routines) - SHOWN} more" if len(routines) > SHOWN else "")
+
+
+def main():
+    source = runtime / menu.LANGUAGE_FILE
+    table = menu.groups(source)
+    if not table:
+        print(f"MENU  | no groups of admitted names could be read from {source}: read that file yourself")
+        return 0
+    words, files = menu.used_words(run)
+    if "--count" in sys.argv[1:]:
+        print(json.dumps(menu.count(run, runtime)))
+        return 0
+    regime = menu.by_routine(run, runtime) or {"groups": {}}
+    verdict = menu.verdicts(run)
+    wanted = next((arg for arg in sys.argv[1:] if not arg.startswith("-")), None)
+    print(f"MENU  | the names the task's language admits ({source}), against the {files} file(s) this run has put "
+          "through an action, routine by routine. A name counts for a routine only when a file that was "
+          "measured held it in that routine.")
+    mine = regime["groups"]
+    for name, members in table.items():
+        if wanted and wanted != name:
+            continue
+        unused = [member for member in members if member not in words]
+        if name not in mine:
+            if wanted:
+                print(f"GROUP | {name}: {len(members)} names, {len(unused)} never used: {' '.join(unused)}")
+                print(f"      | used: {' '.join(member for member in members if member in words) or 'none'}")
+            else:
+                print(f"GROUP | {name}: {len(members)} names, {len(unused)} never used. No routine of the banked file "
+                      f"is written with this group (`kmenu {name}` lists it).")
+            continue
+        part = mine[name]
+        print(f"GROUP | {name}: {len(members)} names. Routines of the banked file written with it: "
+              f"{names(part['routines'])}.")
+        if part["never"]:
+            print(f"NEVER | in no measured file, in any routine ({len(part['never'])}): {' '.join(part['never'])}")
+        once = [item for item in part["partly"] if not item["banked"]]
+        kept = [item for item in part["partly"] if item["banked"]]
+        for item in once:
+            tried = "; ".join(f"{routine} (exp {exp}: {verdict.get(exp, 'not swept')})" for routine, exp in item["tried"])
+            print(f"ONCE  | {item['name']}: measured in {tried}. Never in: {names(item['missing'])}.")
+        for item in kept:
+            tried = ", ".join(routine for routine, _ in item["tried"])
+            print(f"KEPT  | {item['name']}: in the banked file's {tried}. Never in: {names(item['missing'])}.")
+        if wanted:
+            print(f"      | used somewhere: {' '.join(member for member in members if member in words) or 'none'}")
+    print("THEN  | Three lists, one line of your own for every entry, in a file in work/. NEVER: what the world "
+          "offers and no file of this run held. ONCE: a name that was measured in one routine and never in the "
+          "others: one placement that tied or lost says nothing about the next routine, and nothing about another "
+          "place in the same routine (a different line, a different value it is applied to). KEPT: a name the "
+          "banked file holds in one routine because it won there, and never tried in the others. For each entry "
+          "and each routine: read what the name does (its source and docstring are under the installed packages; "
+          "do not guess from the name), put it where it could go and MEASURE, one placement per sweep, the "
+          "largest routine first. 'Does not apply' is a fact about the world, and the world states it: the build "
+          "or the check refuses the file, or the routine has no value of the kind the name takes. 'It would not "
+          "help', 'the same class as one that tied' and 'I expect a tie' are expectations: they strike nothing.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

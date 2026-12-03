@@ -1,0 +1,26 @@
+{
+  "recipe": 1,
+  "name": "kernel-bench",
+  "card": {
+    "code": "M-E-C-0",
+    "family": "Optimize",
+    "fit": "yes",
+    "clock": "m",
+    "proxy": "the task's own development tool, run on a copy of the player's working file",
+    "scarce_commit": "wall-clock time: one full sweep costs minutes of a fixed budget",
+    "hypothesis": "a small model stops early or ends with unmeasured work; a kept best, a visible clock and numeric predictions carry it further"
+  },
+  "world": {
+    "mode": "worktree",
+    "source": "/app/submission",
+    "setup": ["{python}", "{recipe}/kernel_world.py", "setup", "--workdir", "{workdir}", "--state", "{state}"],
+    "observe": ["{python}", "{recipe}/kernel_world.py", "observe", "--workdir", "{workdir}", "--state", "{state}"],
+    "act": ["{python}", "{recipe}/kernel_world.py", "act", "{action}", "--workdir", "{workdir}", "--state", "{state}"],
+    "actions": ["CHECK", "MEASURE"],
+    "timeout_seconds": 1080,
+    "levels": {"completed": {"path": "improvements"}, "total": 1000}
+  },
+  "player": {
+    "note": "The file you write is work/candidate.py in your run directory. CHECK and MEASURE hand it to the task's tool; run that tool no other way. The banked best, not your working file, is what is graded when the clock ends."
+  }
+}

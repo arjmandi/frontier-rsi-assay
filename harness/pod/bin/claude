@@ -1,0 +1,15 @@
+#!/bin/bash
+# The experiment's model and effort pin for Claude Code players. Trials put this directory first on PATH.
+# ASSAY 1.5.1's session runner starts `claude -p ... [--model M]` and has no effort flag, and a custom
+# command template would drop its Stop gate. So a print-mode call that lacks --model or --effort gets
+# PLAYER_MODEL and PLAYER_EFFORT added in front; anything else passes through untouched.
+real=$(PATH=/usr/local/bin:/usr/bin:/bin command -v claude) || { echo "pin: no claude on PATH" >&2; exit 127; }
+pre=(); print=0 model=0 effort=0
+for a in "$@"; do   # exact arguments, so a prompt that mentions a flag cannot fool the check
+  case "$a" in -p|--print) print=1 ;; --model|--model=*) model=1 ;; --effort|--effort=*) effort=1 ;; esac
+done
+if [ $print = 1 ]; then
+  [ $model = 0 ] && [ -n "${PLAYER_MODEL:-}" ] && pre+=(--model "$PLAYER_MODEL")
+  [ $effort = 0 ] && [ -n "${PLAYER_EFFORT:-}" ] && pre+=(--effort "$PLAYER_EFFORT")
+fi
+exec "$real" "${pre[@]}" "$@"

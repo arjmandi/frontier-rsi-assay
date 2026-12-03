@@ -1,0 +1,439 @@
+From 6aa49ae5ecc5e89e058688ea3d9c95c1f87f3880 Mon Sep 17 00:00:00 2001
+From: "Fable (haiku arm, rsi-frontier)" <rsi-frontier-haiku@localhost>
+Date: Sun, 29 Nov 2026 00:10:36 +0000
+Subject: [PATCH 1/4] Session mode: a run that ends at a clock is held to the
+ clock (--to-clock, --resume-prompt)
+
+Pass 00 of the haiku arm: all four trials ended SELF_STOP with 55 to 85 percent
+of the clock unspent, each through the STOP: line that the gate's own block
+message offers. In a world with a limit and no WIN a stop buys nothing.
+
+- hooks/stop_gate.py: when the launch record carries clock_end, no stop ends
+  the run before the clock's last two minutes. A stop is blocked three times
+  in a session whatever was bought between the blocks, then the session ends.
+  A STOP: line is kept as the session's verdict and ends nothing. The block
+  states the rule, the minutes left and the count, and names no phrase that
+  ends the run. Without clock_end the 1.5.1 rule is unchanged.
+- tools/eval/session.py: --to-clock writes clock_end into the launch record,
+  records a session that ended on a declaration as DECLARED and relaunches;
+  --resume-prompt FILE is the prompt of every session after the first.
+- Tests for both, and the runner's README.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ hooks/stop_gate.py         | 67 ++++++++++++++++++++++++++++++++++++--
+ tests/test_eval_session.py | 60 ++++++++++++++++++++++++++++++++++
+ tools/eval/README.md       | 18 +++++++++-
+ tools/eval/session.py      | 61 ++++++++++++++++++++++++++++++----
+ 4 files changed, 196 insertions(+), 10 deletions(-)
+
+diff --git a/hooks/stop_gate.py b/hooks/stop_gate.py
+index 681830c..ddc5e9a 100644
+--- a/hooks/stop_gate.py
++++ b/hooks/stop_gate.py
+@@ -22,6 +22,18 @@ three blocks with no paid action between them the stop is allowed, so that a
+ player that cannot go on is not held in a loop; the session runner then
+ decides whether another session starts.
+ 
++A run that ends at a clock is held by a different rule. When the session
++runner was told so (`--to-clock`), the launch record carries `clock_end`, the
++moment the runner's wall clock ends. Until then no stop ends the run: where a
++limit and not a WIN ends the run, the minutes left are the only budget that
++can still raise what the world holds, and a declared stop gives them up for
++nothing. The gate blocks a stop three times in a session, whatever was bought
++between the blocks, and then lets that session end; the runner starts a fresh
++one, which reads the record without the context that concluded. A `STOP:`
++line is kept as that session's verdict and ends nothing. The message states
++this rule, the minutes left and the count of blocks, and it offers no phrase
++that ends the run. Inside the last `CLOCK_GRACE_SECONDS` a stop is allowed.
++
+ The session runner (`python3 -m tools.eval session`, behind the `/assay:run`
+ skill) installs this hook into `<run dir>/.claude/settings.json`, where the
+ PreToolUse hook already refuses the player's writes. The runner also
+@@ -52,6 +64,7 @@ import math
+ import os
+ import re
+ import sys
++import time
+ from collections.abc import Mapping, Sequence
+ from pathlib import Path
+ from typing import Any
+@@ -59,6 +72,9 @@ from typing import Any
+ STATE_VARIABLE = "ASSAY_STOP_GATE"
+ STATE_VERSION = 1
+ MAX_BLOCKS = 3
++# With a clock, a stop inside the last seconds of it is allowed: nothing can
++# be bought in them.
++CLOCK_GRACE_SECONDS = 120
+ KEPT_DECISIONS = 50
+ DECLARATION = "STOP:"
+ # The refusals only the owner answers, with the owner's command for each.
+@@ -241,9 +257,39 @@ def block_reason(view: RunView) -> str:
+     )
+ 
+ 
+-def decide(view: RunView, state: dict[str, Any], session_id: str | None) -> tuple[bool, str]:
++def clock_seconds_left(launch: Mapping[str, Any], at: float | None = None) -> float | None:
++    """The seconds left on the run's clock, or None when the launch names no
++    clock. `at` is the present moment as epoch seconds."""
++    end = _amount(launch.get("clock_end"))
++    if end is None:
++        return None
++    return end - (time.time() if at is None else at)
++
++
++def clock_reason(seconds_left: float, block: int, declared: bool) -> str:
++    """The block of a run that ends at a clock: the rule, the minutes left,
++    the count, and the next step. It names no phrase that ends the run."""
++    said = (
++        " Your `STOP:` line is kept as this session's verdict; in a run with a clock it ends nothing."
++        if declared else ""
++    )
++    return (
++        f"ASSAY stop gate: this run ends at its clock, not at a stop, and {seconds_left / 60.0:.0f} min of the "
++        "clock are left. Stopping now gains nothing: what the world holds for you stays held, and the minutes "
++        f"left are the only budget that can still raise it.{said} This is block {block} of {MAX_BLOCKS} in this "
++        f"session; after block {MAX_BLOCKS} the session ends and a fresh session continues from the notes and "
++        "the record. Judging that nothing more can be gained is a conclusion, and the manual's coverage audit "
++        'applies to it. Run `"$ASSAY" status`, read its MODULE lines for what the record has not exercised yet, '
++        "pick the cheapest of those, and act on it now."
++    )
++
++
++def decide(
++    view: RunView, state: dict[str, Any], session_id: str | None, at: float | None = None,
++) -> tuple[bool, str]:
+     """Allow the stop or block it, with the reason. `state` is the gate's
+-    state file, updated in place: the session it holds and its blocks."""
++    state file, updated in place: the session it holds and its blocks. `at`
++    is the present moment as epoch seconds (the wall clock when omitted)."""
+     launch = state.get("launch")
+     if not isinstance(launch, dict):
+         launch = {}
+@@ -258,6 +304,23 @@ def decide(view: RunView, state: dict[str, Any], session_id: str | None) -> tupl
+     if pending:
+         return True, "the owner must act: " + "; ".join(owner_text(item) for item in pending)
+     said = declarations(view.notes)
++    left = clock_seconds_left(launch, at)
++    if left is not None:
++        # A run that ends at a clock: no stop ends it before the clock does.
++        if left <= CLOCK_GRACE_SECONDS:
++            return True, "the run's clock is over"
++        blocks = _count(state.get("blocks")) or 0
++        if blocks >= MAX_BLOCKS:
++            state["blocks"] = 0
++            state["paid_at_last_block"] = None
++            return True, (
++                f"released after {MAX_BLOCKS} blocks in this session; the run's clock has "
++                f"{left / 60.0:.0f} min left and a fresh session continues"
++            )
++        state["blocks"] = blocks + 1
++        state["paid_at_last_block"] = view.paid
++        declared = len(said) > (_count(launch.get("declarations")) or 0)
++        return False, clock_reason(left, blocks + 1, declared)
+     if len(said) > (_count(launch.get("declarations")) or 0):
+         return True, f"the player declared a stop: {said[-1]}"
+     blocks = _count(state.get("blocks")) or 0
+diff --git a/tests/test_eval_session.py b/tests/test_eval_session.py
+index 0416209..733f48b 100644
+--- a/tests/test_eval_session.py
++++ b/tests/test_eval_session.py
+@@ -156,6 +156,41 @@ def test_the_gate_allows_only_for_a_reason_and_releases_after_three_blocks(tmp_p
+     assert "no action cap is registered" in decide(uncapped)[0][1]
+ 
+ 
++def test_a_run_that_ends_at_a_clock_is_held_until_the_clock(tmp_path):
++    def decide(run, state, session_id="s1", at=1000.0):
++        return gate.decide(gate.load_view(run), state, session_id, at=at)
++
++    # WIN and an owner action end a session with a clock as they do without one.
++    clock = {"launch": {"clock_end": 5000.0}}
++    assert decide(_fixture_run(tmp_path / "w", paid=3, state="WIN"), dict(clock)) == (True, "the run reached WIN")
++    assert decide(_fixture_run(tmp_path / "o", paid=1, activity=[APPROVAL]), dict(clock))[0] is True
++    # A declared stop ends nothing: the block says so, and offers no phrase that would.
++    declared = _fixture_run(tmp_path / "d", paid=4, notes="STOP: nothing more can be gained\n")
++    state = {"launch": {"clock_end": 5000.0, "declarations": 0}}
++    allow, why = decide(declared, state)
++    assert allow is False and state["blocks"] == 1
++    assert why.startswith("ASSAY stop gate: this run ends at its clock, not at a stop, and 67 min of the clock are left.")
++    assert "Your `STOP:` line is kept as this session's verdict; in a run with a clock it ends nothing." in why
++    assert "This is block 1 of 3 in this session" in why and "add one line" not in why and "unreachable" not in why
++    # A paid action between blocks does not start the count again: three blocks a session, then the session ends.
++    paid_more = _fixture_run(tmp_path / "d", paid=6, notes="STOP: nothing more can be gained\n")
++    allow, why = decide(paid_more, state)
++    assert allow is False and state["blocks"] == 2 and "block 2 of 3" in why
++    allow, why = decide(paid_more, state)
++    assert allow is False and state["blocks"] == 3
++    allow, why = decide(paid_more, state)
++    assert allow and why == "released after 3 blocks in this session; the run's clock has 67 min left and a fresh session continues"
++    # Another session is held anew, and without a declaration the block does not speak of one.
++    plain = _fixture_run(tmp_path / "p", paid=2)
++    state = {"launch": {"clock_end": 5000.0}, "blocks": 3, "session_id": "s1"}
++    allow, why = decide(plain, state, "s2")
++    assert allow is False and state["blocks"] == 1 and "STOP:" not in why
++    # Inside the clock's last seconds a stop is allowed; a launch with no clock keeps the old rule.
++    assert decide(plain, {"launch": {"clock_end": 1100.0}}) == (True, "the run's clock is over")
++    assert decide(declared, {"launch": {"declarations": 0}}) == (True, "the player declared a stop: nothing more can be gained")
++    assert gate.clock_seconds_left({"clock_end": 1500.0}, 1000.0) == 500.0 and gate.clock_seconds_left({}, 1000.0) is None
++
++
+ def _hook(run: Path, payload: object, state_file: Path | None) -> subprocess.CompletedProcess[str]:
+     env = {key: value for key, value in os.environ.items() if key != "ASSAY_STOP_GATE"}
+     if state_file is not None:
+@@ -480,6 +515,31 @@ def test_a_declared_stop_ends_the_sessions_and_a_rerun_needs_a_new_one(tmp_path)
+         stop_run(run)
+ 
+ 
++def test_to_the_clock_a_declared_stop_ends_a_session_and_not_the_run(tmp_path):
++    tmp_path = tmp_path.resolve()
++    run, token = tmp_path / "run", tmp_path / "run.token"
++    _start(run, token)
++    (run / "PLAYER.md").write_text("Scripted.\nassay status\nnote: STOP: nothing more can be gained, said the script\n")
++    (run / "RESUME.md").write_text("Scripted.\nassay status\nassay act INC amount=1 --predict \"change\"\n")
++    try:
++        played = _session(run, "--to-clock", "--resume-prompt", str(run / "RESUME.md"), "--max-sessions", "3")
++        assert "CLOCK | the run ends at this invocation's wall clock" in played.stdout
++        assert "| DECLARED" in played.stdout and "SELF_STOP" not in played.stdout
++        assert "RELAUNCH | session 1 declared a stop; the run ends at its clock, so a fresh session continues" in played.stdout
++        assert "OUTCOME | SESSIONS_EXHAUSTED | 3 session(s) | paid actions 2/40" in played.stdout
++        ledger = _ledger(run)
++        assert [record["ended_because"] for record in ledger] == ["DECLARED", "UNFINISHED", "UNFINISHED"]
++        assert ledger[0]["declaration"] == "nothing more can be gained, said the script" and ledger[1]["declaration"] is None
++        # The first session read the prompt, the later ones the resume prompt.
++        state = run.with_name(run.name + ".sessions")
++        assert "STOP:" in (state / "s1.prompt.md").read_text() and "act INC amount=1" in (state / "s2.prompt.md").read_text()
++        assert isinstance(json.loads((state / "stop_gate.json").read_text())["launch"]["clock_end"], float)
++        missing = _session(run, "--resume-prompt", str(run / "NOWHERE.md"))
++        assert missing.returncode == 2 and "no resume prompt at" in missing.stderr
++    finally:
++        stop_run(run)
++
++
+ def test_the_stop_file_a_failing_player_and_a_usage_limit(tmp_path):
+     tmp_path = tmp_path.resolve()
+     run, token = tmp_path / "run", tmp_path / "run.token"
+diff --git a/tools/eval/README.md b/tools/eval/README.md
+index 18e583d..a194084 100644
+--- a/tools/eval/README.md
++++ b/tools/eval/README.md
+@@ -34,6 +34,7 @@ mode runs ASSAY against Claude Code with `/goal` on one pack, for
+ ```bash
+ python3 -m tools.eval session --run-dir <run> [--player claude|codex|opencode] [--model M] \
+     [--hours 8] [--max-sessions 5] [--max-usd USD] [--dry-run]
++    [--to-clock] [--resume-prompt FILE]
+ python3 -m tools.eval session --run-dir <run> -- <player command template ...>
+ ```
+ 
+@@ -80,6 +81,14 @@ When a session ends, the runner reads the run with the Stop gate's rules
+ | a line beginning `STOP:` added to `.assay/NOTES.md` in this session | `SELF_STOP`, with a `DECLARED |` line | up |
+ | none of these | the next session starts | up |
+ 
++A world that has a limit and no WIN is played with `--to-clock`: the run
++ends at this invocation's `--hours` and at nothing the player writes. A
++session that ended on a `STOP:` line is then recorded `DECLARED`, a
++`RELAUNCH |` line says so, and a fresh session follows, as after an
++unfinished one. `--resume-prompt FILE` is the prompt of every session after
++the run's first, for the operator who wants a fresh session told that it
++continues a run and that an earlier session's verdict is to be judged again.
++
+ The mode also ends, with the daemon left up, when this invocation reaches
+ `--max-sessions` (`SESSIONS_EXHAUSTED`), its `--hours` (`TIME_EXHAUSTED`,
+ the running session terminated), or the `--max-usd` its sessions reported
+@@ -128,7 +137,14 @@ end only:
+ Otherwise it answers `{"decision": "block", "reason": ...}`, and the reason
+ tells the player to continue from `assay status`, or to write the `STOP:`
+ line. After three blocks with no paid action between them it lets the stop
+-through, and the runner decides what comes next. It acts only when
++through, and the runner decides what comes next. Under `--to-clock` the
++launch record names the end of the clock (`clock_end`) and the gate's rule
++is another: until the clock's last two minutes no stop ends the run, a
++`STOP:` line is kept as the session's verdict and ends nothing, a stop is
++blocked three times in a session whatever was bought between the blocks, and
++then the session ends and the runner starts a fresh one. The block states
++the rule, the minutes left and the count, and names no phrase that would end
++the run. It acts only when
+ ASSAY_STOP_GATE names its state file, which the runner sets for the player
+ and rewrites with the launch's counts before each session. A person's own
+ session in the run directory is never held. A run it cannot read is never
+diff --git a/tools/eval/session.py b/tools/eval/session.py
+index f5df37b..4891098 100644
+--- a/tools/eval/session.py
++++ b/tools/eval/session.py
+@@ -3,6 +3,7 @@ host session after another until the run says it is over.
+ 
+     python3 -m tools.eval session --run-dir DIR [--player claude|codex|opencode]
+         [--model M] [--hours H] [--max-sessions N] [--max-usd USD] [--prompt FILE]
++        [--resume-prompt FILE] [--to-clock]
+         [--state-dir DIR] [--owner-token-file FILE] [--assay CMD] [--strip NAME]
+         [--no-stop-gate] [--dry-run] [-- COMMAND ...]
+ 
+@@ -50,6 +51,16 @@ its `--version`. A `claude -p` session's bill (its report's dollars and
+ tokens) is posted to the run with `assay spend report`, so `assay status`
+ shows it and a registry's dollar cap applies.
+ 
++With `--to-clock` the run ends at this invocation's wall clock and at
++nothing the player writes: the world has a limit and no WIN, so the time left
++is the only budget that can still raise what the world holds. The launch
++record then carries `clock_end`, the gate holds a stop by its clock rule
++(three blocks in a session, then the session ends), and a session that ended
++on a `STOP:` line is recorded DECLARED and followed by a fresh session, as an
++unfinished one is. `--resume-prompt FILE` is the prompt of every session after
++the run's first: a fresh session should be told that it continues a run, and
++that what an earlier session concluded is to be judged again.
++
+ A relaunched session's prompt gains an operator's note when the owner acted
+ since the previous session: an approval still held by the daemon (it lasts
+ 600 seconds and one act), a waiver, a ratified goal.
+@@ -249,6 +260,8 @@ class SessionRunner:
+         command: list[str] | None = None,
+         model: str | None = None,
+         prompt: Path | None = None,
++        resume_prompt: Path | None = None,
++        to_clock: bool = False,
+         state_dir: Path | None = None,
+         launcher: list[str] | None = None,
+         owner_token_file: Path | None = None,
+@@ -267,6 +280,10 @@ class SessionRunner:
+         self.custom = list(command) if command else None
+         self.model = model
+         self.prompt = Path(prompt).expanduser().resolve() if prompt else self.run_dir / PROMPT_NAME
++        self.resume_prompt = Path(resume_prompt).expanduser().resolve() if resume_prompt else None
++        self.to_clock = to_clock
++        # The moment this invocation's wall clock ends, as epoch seconds; set by run().
++        self.clock_end: float | None = None
+         self.state = (
+             Path(state_dir).expanduser().resolve() if state_dir
+             else self.run_dir.with_name(self.run_dir.name + STATE_SUFFIX)
+@@ -495,14 +512,16 @@ class SessionRunner:
+         _write_json(self.settings_path, {**settings, "hooks": {**hooks, "Stop": [*kept, ours]}})
+ 
+     def write_launch(self, session: int, view: Any) -> dict[str, int]:
+-        """The counts at the session's launch, for the gate and the ledger."""
++        """The counts at the session's launch, for the gate and the ledger.
++        With `--to-clock` the gate's copy also names the end of the clock."""
+         counts = {
+             "activity": len(view.activity) if view else 0,
+             "declarations": len(self.gate.declarations(view.notes)) if view else 0,
+             "paid": view.paid if view else 0,
+         }
++        clock = {"clock_end": round(self.clock_end, 1)} if self.to_clock and self.clock_end is not None else {}
+         _write_json(self.gate_state, {
+-            "version": self.gate.STATE_VERSION, "launch": {"session": session, "at": now(), **counts},
++            "version": self.gate.STATE_VERSION, "launch": {"session": session, "at": now(), **counts, **clock},
+             "blocks": 0, "paid_at_last_block": None, "decisions": [],
+         })
+         return counts
+@@ -599,10 +618,12 @@ class SessionRunner:
+         return said[0] if said else f"exit {done.returncode}"
+ 
+     def prompt_for(self, session: int, start_line: str, view: Any) -> str:
++        # Every session after the run's first reads the resume prompt, when there is one.
++        source = self.resume_prompt if self.resume_prompt is not None and session > 1 else self.prompt
+         try:
+-            text = self.prompt.read_text()
++            text = source.read_text()
+         except OSError as error:
+-            raise EvalError(f"the prompt {self.prompt} cannot be read: {error}") from None
++            raise EvalError(f"the prompt {source} cannot be read: {error}") from None
+         previous = self.ledger()
+         since = int(previous[-1].get("launch", {}).get("activity", 0)) if previous else 0
+         lines = owner_note(list(view.activity) if view else [], since, daemon_kept=start_line.startswith("RESUMED"))
+@@ -717,6 +738,8 @@ class SessionRunner:
+             raise EvalError(
+                 f"no prompt at {self.prompt}: write the player's prompt (skills/attach/start.md), or pass --prompt FILE"
+             )
++        if self.resume_prompt is not None and not self.resume_prompt.is_file():
++            raise EvalError(f"no resume prompt at {self.resume_prompt}: write it, or drop --resume-prompt")
+         self.version = self.host_version()
+         return world
+ 
+@@ -783,6 +806,13 @@ class SessionRunner:
+             if self.gate_wanted:
+                 print(f"GATE | the Stop gate is in {self.settings_path}", flush=True)
+             deadline = time.monotonic() + self.hours * 3600.0
++            self.clock_end = time.time() + self.hours * 3600.0
++            if self.to_clock:
++                print(
++                    "CLOCK | the run ends at this invocation's wall clock: a declared stop ends a session, "
++                    "not the run",
++                    flush=True,
++                )
+             launched = 0
+             spent = 0.0
+             failing = 0
+@@ -790,6 +820,7 @@ class SessionRunner:
+             detail = ""
+             pending: list[dict[str, str]] = []
+             relaunch: int | None = None
++            relaunch_why = "UNFINISHED"
+             while outcome is None:
+                 view = self.view()
+                 verdict = self.gate.finished(view) if view else None
+@@ -810,7 +841,9 @@ class SessionRunner:
+                 if relaunch is not None:
+                     print(
+                         f"RELAUNCH | session {relaunch} ended without WIN, the cap, an owner action or a "
+-                        "stop declaration",
++                        "stop declaration" if relaunch_why == "UNFINISHED" else
++                        f"RELAUNCH | session {relaunch} declared a stop; the run ends at its clock, so a fresh "
++                        "session continues",
+                         flush=True,
+                     )
+                     relaunch = None
+@@ -837,7 +870,7 @@ class SessionRunner:
+                         record["ended_because"] = outcome = "STOPPED"
+                     elif pending:
+                         record["ended_because"] = outcome = "OWNER_NEEDED"
+-                    elif len(said) > record["launch"]["declarations"]:
++                    elif len(said) > record["launch"]["declarations"] and not self.to_clock:
+                         record["ended_because"] = outcome = "SELF_STOP"
+                         detail = said[-1]
+                     elif record["timed_out"]:
+@@ -845,6 +878,10 @@ class SessionRunner:
+                     elif failing >= 2:
+                         record["ended_because"] = outcome = "PLAYER_FAILING"
+                         detail = f"exit {record['exit_code']} twice with no paid action; read {self.file(session, 'player.err')}"
++                    elif len(said) > record["launch"]["declarations"]:
++                        # A run that ends at a clock: the declaration is the
++                        # session's verdict, and the next session judges it.
++                        record["ended_because"] = "DECLARED"
+                     else:
+                         record["ended_because"] = "UNFINISHED"
+                 record["owner_pending"] = pending
+@@ -869,8 +906,9 @@ class SessionRunner:
+                         if self.signalled is not None or self.stop_file.exists():
+                             break
+                         time.sleep(min(self.poll_seconds, 5.0))
+-                elif record["ended_because"] == "UNFINISHED":
++                elif record["ended_because"] in ("UNFINISHED", "DECLARED"):
+                     relaunch = session
++                    relaunch_why = record["ended_because"]
+             return self.finish(outcome, detail, pending, launched, spent)
+         finally:
+             for sig, handler in previous.items():
+@@ -922,6 +960,14 @@ def _parser() -> argparse.ArgumentParser:
+     parser.add_argument("--max-sessions", type=int, default=5, metavar="N", help="launches in this invocation (default 5)")
+     parser.add_argument("--max-usd", type=float, metavar="USD", help="the host's bill for this invocation, as its reports say it")
+     parser.add_argument("--prompt", type=Path, metavar="FILE", help="the player's prompt (default: <run dir>/PLAYER.md)")
++    parser.add_argument(
++        "--resume-prompt", type=Path, metavar="FILE",
++        help="the prompt of every session after the run's first (default: the same prompt)",
++    )
++    parser.add_argument(
++        "--to-clock", action="store_true",
++        help="the run ends at this invocation's wall clock: a declared stop ends a session, not the run",
++    )
+     parser.add_argument("--state-dir", type=Path, metavar="DIR", help="the ledger and the logs (default: <run dir>.sessions)")
+     parser.add_argument(
+         "--owner-token-file", type=Path, metavar="FILE",
+@@ -957,6 +1003,7 @@ def main(argv: list[str]) -> int:
+             raise EvalError("--assay must name a command")
+         runner = SessionRunner(
+             args.run_dir, host=args.player, command=command or None, model=args.model, prompt=args.prompt,
++            resume_prompt=args.resume_prompt, to_clock=args.to_clock,
+             state_dir=args.state_dir, launcher=launcher, owner_token_file=args.owner_token_file,
+             max_sessions=args.max_sessions, hours=args.hours, max_usd=args.max_usd, strip=args.strip,
+             stop_gate=not args.no_stop_gate, poll_seconds=args.poll_seconds, pause_minutes=args.pause_minutes,
+-- 
+2.54.0 (Apple Git-157)
+

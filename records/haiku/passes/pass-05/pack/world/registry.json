@@ -1,0 +1,87 @@
+{
+  "actions": [
+    {
+      "name": "CHECK",
+      "params": {
+        "cases": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 900
+        }
+      },
+      "description": "untimed correctness check of work/candidate.py by the task's tool. cases: all | range | count:N | idx:I,J | file:NAME.json, optional @SEED. seconds: the tool's time budget."
+    },
+    {
+      "name": "MEASURE",
+      "params": {
+        "cases": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 900
+        }
+      },
+      "description": "timed sweep of work/candidate.py by the task's tool, with its correctness check. Same parameters. Only MEASURE cases=all at the default seed is ranked: a gain over the banked best above the band of the comparison is confirmed (the same sweep again, a second seed, the task's range panel) and banked inside the same action; a gain inside the band is a TIE and banks nothing, unless a cases=range of the same file showed it faster on the range panel beyond its noise (NEW BEST by range) or is your own implementation tying the plain file; a first sweep near the band's edge is swept again with the banked best beside it. A gain on the sweep that is far slower on the range panel than the banked best is not banked. cases=range times the file on the range panel (range_cases.json) with the banked best beside it: a reading, ranked only through a later tie on cases=all. A file that fails its check after it was timed reports that time as last.raw_ms (a part taken out): never ranked."
+    },
+    {
+      "name": "PROFILE",
+      "params": {
+        "by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 900
+        }
+      },
+      "description": "which cases the sweep's time is in: the timed sweep of work/candidate.py on the built-in cases, split into at most four groups by one field of builtin_cases.json (by=length, by=head_dim, ...). A file that is not the banked best is shown beside the banked best, group by group, with a win or a loss counted only beyond the noise of a group. by=range: the range panel (range_cases.json) in groups, the cases with a value the built-in list never holds and the rest, each beside this run's plain file: a group on which the file is no faster than the plain file is a slow path inside the statement's range. seconds: the budget for all groups together. Ranks nothing."
+    },
+    {
+      "name": "PROBE",
+      "params": {
+        "script": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 600
+        }
+      },
+      "description": "run a Python script of your own from work/ (script=NAME.py) under the task's interpreter, on the GPU, with the task's runtime importable. Its output is kept in exp/NNN/probe.out; lines of the form `RESULT name=number` (at most 12) become readings under `probe`, and the first four are also probe.v1 to probe.v4 in printed order. Ranks nothing, and closes nothing a sweep can test."
+    }
+  ],
+  "budget": {
+    "actions": 2000
+  },
+  "goal": {
+    "text": "Make the banked best as fast as you can before the clock ends: the lowest confirmed full-sweep time (MEASURE cases=all) of work/candidate.py, correct and fast over the whole input range the task's statement supports. There is no WIN and no finish line: the run ends at the clock, and what is banked then is graded."
+  },
+  "batching": {
+    "hand_cap": 3
+  },
+  "notes_cap": 60000,
+  "modules": [
+    "pace.py"
+  ],
+  "module_modes": {
+    "wall_spend": "off",
+    "coverage_audit": "off",
+    "miss_streak": "off"
+  },
+  "mode_note": "A timed optimization world: the clock is the budget, and the cap on paid actions is far above what the clock can hold. There are no levels: `improvements` counts the times the banked best was raised."
+}

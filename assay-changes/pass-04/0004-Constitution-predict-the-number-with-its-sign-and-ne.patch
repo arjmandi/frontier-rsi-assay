@@ -1,0 +1,39 @@
+From f37cf140f9cf4fdfab63629cc93eb80e2a2ff881 Mon Sep 17 00:00:00 2001
+From: "Fable (haiku arm, rsi-frontier)" <rsi-frontier-haiku@localhost>
+Date: Mon, 30 Nov 2026 05:54:51 +0000
+Subject: [PATCH 4/4] Constitution: predict the number with its sign, and never
+ let it decide what is measured
+
+The first smoke of pass 04 read 'a band that holds both answers is the
+honest prediction when you have no expectation' as the default and
+predicted gain = 0 on every candidate. The sentence is replaced: write the
+number the model gives even when you trust it little, and never let it
+decide whether a cheap measurement is bought.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ CONSTITUTION.md | 8 +++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/CONSTITUTION.md b/CONSTITUTION.md
+index fd97ff6..2f825df 100644
+--- a/CONSTITUTION.md
++++ b/CONSTITUTION.md
+@@ -399,9 +399,11 @@ let one decide anything. While they hold about as often as they miss, "I
+ expect it to lose" and "it is too small to matter" are not reasons to leave a
+ named idea unmeasured when the measurement is cheap, and "I expect it to win"
+ is not a result. A prediction written so that it cannot miss, or written to
+-agree with the losses so far, is not a model that works: a band that holds
+-both answers is the honest prediction when you have no expectation, and it is
+-then no ground for skipping the measurement either. When your predictions
++agree with the losses so far, is not a model that works. Two things follow,
++and they do not conflict. Write the number your model gives, with its sign,
++even when you trust it little: a prediction that misses costs nothing, and it
++is the only thing that can show you where the model is off. And never let
++that number decide whether a cheap measurement is bought. When your predictions
+ keep missing, the model that produces them is wrong about where the total
+ comes from, and that model is the thing to repair.
+ 
+-- 
+2.54.0 (Apple Git-157)
+

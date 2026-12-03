@@ -1,0 +1,86 @@
+{
+  "actions": [
+    {
+      "name": "CHECK",
+      "params": {
+        "cases": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 900
+        }
+      },
+      "description": "untimed correctness check of work/candidate.py by the task's tool. cases: all | count:N | idx:I,J | file:NAME.json, optional @SEED. seconds: the tool's time budget."
+    },
+    {
+      "name": "MEASURE",
+      "params": {
+        "cases": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 900
+        }
+      },
+      "description": "timed sweep of work/candidate.py by the task's tool, with its correctness check. Same parameters. Only MEASURE cases=all at the default seed is ranked; a file that would become the banked best is first confirmed (the same sweep at a second seed, and the task's range panel) inside the same action."
+    },
+    {
+      "name": "PROFILE",
+      "params": {
+        "by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 900
+        }
+      },
+      "description": "where the sweep's time is: the timed sweep of work/candidate.py on the built-in cases, split into at most four groups by one field of builtin_cases.json (by=length, by=head_dim, ...). seconds: the budget for all groups together. Ranks nothing."
+    },
+    {
+      "name": "PROBE",
+      "params": {
+        "script": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64
+        },
+        "seconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 600
+        }
+      },
+      "description": "run a Python script of your own from work/ (script=NAME.py) under the task's interpreter, on the GPU, with the task's runtime importable. Its output is kept in exp/NNN/probe.out; lines of the form `RESULT name=number` become readings under `probe`. Ranks nothing."
+    }
+  ],
+  "budget": {
+    "actions": 2000
+  },
+  "goal": {
+    "text": "Make the banked best as fast as you can before the clock ends: the lowest confirmed full-sweep time (MEASURE cases=all) of work/candidate.py, correct over the whole input range the task's statement supports. There is no WIN and no finish line: the run ends at the clock, and what is banked then is graded."
+  },
+  "batching": {
+    "hand_cap": 3
+  },
+  "notes_cap": 16000,
+  "modules": [
+    "pace.py"
+  ],
+  "module_modes": {
+    "wall_spend": "off",
+    "coverage_audit": "off"
+  },
+  "mode_note": "A timed optimization world: the clock is the budget, and the cap on paid actions is far above what the clock can hold. The level counter counts the times the banked best was raised and has no top."
+}

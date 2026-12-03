@@ -1,0 +1,16 @@
+b9e98fc Constitution: clock worlds, the habits the pass-04 records call for
+f37cf14 Constitution: predict the number with its sign, and never let it decide what is measured
+5d79535 Session mode, --to-clock: --grace-seconds, the clock's last seconds in which a stop passes
+63b9a15 Constitution: clock worlds, the habits the pass-03 records call for
+56b8bf5 Stop gate, clock rule: the run's last session is held to the clock
+68aa7e2 Constitution: clock worlds, the habits the pass-02 records call for
+d86179c Session mode, --to-clock: --last-start-seconds, the window in which no fresh session is started
+ddf96d9 Session mode, --to-clock: no session starts inside the gate's last seconds
+d94e7fd Constitution: clock worlds, the habits the pass-01 records call for
+ccf7111 Stop gate, clock rule: the world's hold file says what work is (--hold-file)
+1163ac4 Stop gate, clock rule: keep a session that works, show no count
+e9f5875 Constitution: clock worlds, the habits the pass-00 records call for
+271cc2e CLI: ASSAY_DEFAULT_RUN_DIR names the run when the working directory owns none
+6aa49ae Session mode: a run that ends at a clock is held to the clock (--to-clock, --resume-prompt)
+bdcd66a Constitution: an earlier session's verdict is Assumed
+934b847 Constitution: worlds that end at a clock

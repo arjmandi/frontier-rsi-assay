@@ -1,0 +1,55 @@
+{
+  "recipe": 1,
+  "name": "kernel-bench",
+  "card": {
+    "code": "M-E-C-0",
+    "family": "Optimize",
+    "fit": "yes",
+    "clock": "m",
+    "proxy": "the task's own development tool, run on a copy of the player's working file",
+    "scarce_commit": "wall-clock time: a full sweep costs seconds of a fixed budget of hours, and unspent clock is worth nothing",
+    "hypothesis": "a small model that is held to the clock builds what the hold asks for, not what it believes in: a hold that counts only a raise of the best, a record of what each kind of change has paid, instruments for the parts of the total, and a different question for every fresh session carry it further"
+  },
+  "world": {
+    "mode": "worktree",
+    "source": "/app/submission",
+    "setup": [
+      "{python}",
+      "{recipe}/kernel_world.py",
+      "setup",
+      "--workdir",
+      "{workdir}",
+      "--state",
+      "{state}"
+    ],
+    "observe": [
+      "{python}",
+      "{recipe}/kernel_world.py",
+      "observe",
+      "--workdir",
+      "{workdir}",
+      "--state",
+      "{state}"
+    ],
+    "act": [
+      "{python}",
+      "{recipe}/kernel_world.py",
+      "act",
+      "{action}",
+      "--workdir",
+      "{workdir}",
+      "--state",
+      "{state}"
+    ],
+    "actions": [
+      "CHECK",
+      "MEASURE",
+      "PROFILE",
+      "PROBE"
+    ],
+    "timeout_seconds": 1080
+  },
+  "player": {
+    "note": "The file you write is work/candidate.py in your run directory. CHECK, MEASURE and PROFILE hand it to the task's tool, and PROBE runs a script of your own; run code on the GPU no other way. The banked best, not your working file, is what is graded when the clock ends."
+  }
+}

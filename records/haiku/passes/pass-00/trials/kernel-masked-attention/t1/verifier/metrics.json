@@ -1,0 +1,4 @@
+{
+  "passed": false,
+  "failure_reason": "Candidate execution or numerical checking failed; see worker logs"
+}

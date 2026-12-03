@@ -1,0 +1,48 @@
+{
+ "arm": "haiku",
+ "task": "gpu-kernels/kernel-causal-attention",
+ "kind": "control",
+ "host": "claude",
+ "model": "claude-haiku-5-5",
+ "effort": "medium",
+ "start": 1795886148,
+ "end": 1795886694,
+ "budget_s": 7200,
+ "agent_exit": 0,
+ "agent_seconds": 546,
+ "processes": {
+  "models": [
+   "None"
+  ],
+  "efforts": [
+   "None"
+  ],
+  "keys": [],
+  "commands": 18
+ },
+ "transcripts": {
+  "models": [
+   "claude-haiku-5-5"
+  ],
+  "efforts": [],
+  "api_key_source": [
+   "none"
+  ],
+  "rate_limit_mentions": 6,
+  "benchmark_mentions": 0
+ },
+ "raw": null,
+ "unit": "ms (median full-sweep time)",
+ "best_raw": 96.30374145507812,
+ "pct_of_best": null,
+ "reward": null,
+ "reward_recomputed": null,
+ "valid": null,
+ "verifier_exit": 1,
+ "flags": [
+  "model_mismatch:['None']",
+  "effort_not_pinned_or_mismatch:['None']",
+  "rate_limit_mentions:6",
+  "no_raw_metric"
+ ]
+}

@@ -1,0 +1,66 @@
+From 271cc2e7fafb498c545ccfe8bd5e827aec484c12 Mon Sep 17 00:00:00 2001
+From: "Fable (haiku arm, rsi-frontier)" <rsi-frontier-haiku@localhost>
+Date: Sun, 29 Nov 2026 00:10:36 +0000
+Subject: [PATCH 2/4] CLI: ASSAY_DEFAULT_RUN_DIR names the run when the working
+ directory owns none
+
+Pass 00, kernel-masked-attention t2: RUN_MISSING seven times, at least once a
+session, from a shell left in work/; one of them on a paid MEASURE. The
+operator exports the variable and the launcher works from any directory of
+the player's shell. An explicit --run-dir, or a working directory that owns a
+run, is used as before.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ GUIDE.md         |  3 +++
+ src/assay/cli.py | 16 +++++++++++++++-
+ 2 files changed, 18 insertions(+), 1 deletion(-)
+
+diff --git a/GUIDE.md b/GUIDE.md
+index 2fac296..10142fb 100644
+--- a/GUIDE.md
++++ b/GUIDE.md
+@@ -226,6 +226,9 @@ and hold the owner token, and the agent's session begins after that.
+    CONSTITUTION.md completely, (2) begin with `assay status` in the run
+    directory, (3) solve for the goal, and (4) never touch the world except
+    through `assay`. The agent never runs `start` and never sees the token.
++   The launcher finds the run from the directory it is called in. Export
++   `ASSAY_DEFAULT_RUN_DIR=<run-dir>` in the agent's environment and a
++   command given from a subdirectory of the run reaches it as well.
+ 3. Ratify, approve and waive from your shell with the token (section 6); a
+    resume is yours too, the same `start` command in the same directory.
+ 
+diff --git a/src/assay/cli.py b/src/assay/cli.py
+index fcf553a..d7c9a0a 100644
+--- a/src/assay/cli.py
++++ b/src/assay/cli.py
+@@ -1542,11 +1542,25 @@ def _wants_json(argv: list[str]) -> bool:
+     return "--json" in head
+ 
+ 
++def _run_dir(given: str) -> Path:
++    """The run directory of this command: `--run-dir`, else the working
++    directory. When neither names a run and the operator exported
++    `ASSAY_DEFAULT_RUN_DIR`, that directory: a player whose shell has moved
++    into a subdirectory of its run still reaches the run."""
++    chosen = Path(given).resolve()
++    fallback = os.environ.get("ASSAY_DEFAULT_RUN_DIR")
++    if given == "." and fallback and not RunPaths(chosen).config.is_file():
++        default = Path(fallback).resolve()
++        if RunPaths(default).config.is_file():
++            return default
++    return chosen
++
++
+ def main() -> None:
+     machine = _wants_json(sys.argv[1:])
+     try:
+         args = _parser().parse_args(command_line(sys.argv[1:]))
+-        paths = RunPaths(Path(args.run_dir).resolve())
++        paths = RunPaths(_run_dir(args.run_dir))
+         os.environ["ASSAY_RUN_DIR"] = str(paths.root)
+         raise SystemExit(_machine_run(paths, args) if machine else _run(paths, args))
+     except AssayError as error:
+-- 
+2.54.0 (Apple Git-157)
+

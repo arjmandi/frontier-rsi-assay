@@ -1,0 +1,20 @@
+#!/bin/bash
+# kclock: the two readings that move between paid actions, live. Free: it prints two lines and changes nothing.
+#   the clock: a run may start only before DEADLINE_EPOCH minus KW_RESERVE_SECONDS (the rest is the operator's);
+#   the working file: whether work/candidate.py is, right now, the banked best.
+end=$(( ${DEADLINE_EPOCH:-0} - ${KW_RESERVE_SECONDS:-150} ))
+now=$(date +%s)
+if [ "${DEADLINE_EPOCH:-0}" -le 0 ]; then echo "CLOCK | no deadline is set"; else
+  left=$(( end - now )); [ $left -lt 0 ] && left=0
+  printf 'CLOCK | %d.%d min left in which a run may start (wall time: it runs whether you act or not) | runs stop at %s UTC | now %s UTC\n' \
+    $(( left / 60 )) $(( (left % 60) / 6 )) "$(date -u -d @"$end" +%H:%M:%S)" "$(date -u +%H:%M:%S)"
+fi
+run=${KW_RUN_DIR:-.}
+if [ -f "$run/work/candidate.py" ]; then
+  work=$(sha256sum "$run/work/candidate.py" | cut -c1-10)
+  if [ -f "$run/best/candidate.py" ]; then
+    best=$(sha256sum "$run/best/candidate.py" | cut -c1-10)
+    if [ "$work" = "$best" ]; then echo "WORK  | work/candidate.py ($work) is the banked best"
+    else echo "WORK  | work/candidate.py ($work) is not the banked best ($best): only a passing MEASURE cases=all banks it"; fi
+  else echo "WORK  | work/candidate.py ($work); nothing is banked yet"; fi
+fi

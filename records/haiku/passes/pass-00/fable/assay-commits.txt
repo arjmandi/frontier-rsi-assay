@@ -1,0 +1,2 @@
+bdcd66a Constitution: an earlier session's verdict is Assumed
+934b847 Constitution: worlds that end at a clock

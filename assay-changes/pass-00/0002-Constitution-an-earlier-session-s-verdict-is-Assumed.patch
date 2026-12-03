@@ -1,0 +1,39 @@
+From bdcd66a5ff39d419c42418b787ea91acbd0a727d Mon Sep 17 00:00:00 2001
+From: "Claude Fable (haiku arm)" <noreply@anthropic.com>
+Date: Sat, 28 Nov 2026 17:09:33 +0000
+Subject: [PATCH 2/2] Constitution: an earlier session's verdict is Assumed
+
+One sentence in 'Worlds that end at a clock': a verdict found in the notes
+from an earlier session (nothing more to gain, no time for the next idea) was
+at best true of that session's clock and record, and is judged again before
+it is acted on.
+
+Evidence: pass 00 smoke 3 of the haiku arm, where four of six sessions read
+the previous session's verdict in the notes and took no paid action.
+Ledger P00-01.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ CONSTITUTION.md | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/CONSTITUTION.md b/CONSTITUTION.md
+index 29f3b9e..5210a0f 100644
+--- a/CONSTITUTION.md
++++ b/CONSTITUTION.md
+@@ -334,7 +334,11 @@ shows parts of the total you have not worked on, there is a next experiment.
+ Judging that nothing more can be gained is a conclusion, and the section
+ above applies to it: list what you tried, cite the event that measured each,
+ name the parts of the total the record never exercised, and buy the cheapest
+-of those first.
++of those first. A verdict of that kind that you find in your notes from an
++earlier session (nothing more to gain, no time left for the next idea) was
++at best true of that session's clock and record. Treat it as Assumed, and
++judge again from the clock and the record as they are now before you act on
++it.
+ 
+ ## The standing goal and your proposals
+ 
+-- 
+2.54.0 (Apple Git-157)
+

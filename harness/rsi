@@ -1,0 +1,96 @@
+#!/bin/bash
+# The Mac side of the loop. Heavy steps run on the pod, detached; each arm has its own job lock, and every
+# trial on the pod takes one pod-wide trial lock.
+#   ./rsi pod root@IP PORT [KEY]  remember the pod (key default ~/.ssh/runpod) (RunPod "SSH over exposed TCP")
+#   ./rsi push                    code -> /usr/local/lib/rsi (root), public tasks -> /srv/rsi/public,
+#                                 hidden tests -> /srv/.private (root only), papers -> /srv/rsi/papers (Fable only)
+#   ./rsi setup                   one-time pod setup
+#   ./rsi codex-login             Codex device sign-in on the pod (you open the link and enter the code)
+#   ./rsi claude-token            read your `claude setup-token` token (hidden input) and store it on the pod
+#   ./rsi signin-check            one tiny call per player as the trial user: model ids, effort, subscription auth
+#   ./rsi loop <arm|all> <NN>     an arm's whole loop through pass NN, unattended and resumable
+#   ./rsi build|controls <arm>    one step only;  ./rsi run|analyze <arm> <NN>
+#   ./rsi approve <arm> <NN> [note]   a person approves pass NN's pack after reading it; resumes the arm's loop
+#   ./rsi override <arm> <NN> <reason>  a person accepts a gate finding on solution content, with the reason
+#   ./rsi status                  jobs, log tails, every result with its audit flags
+#   ./rsi pull                    records -> ./arms, Fable's ASSAY branches -> ./assay, REPORT.md
+# An arm may have a pod of its own, kept in pod-<arm>.env (pod.env is the default pod). A command that names
+# an arm uses that arm's pod; the others take RSI_POD=<arm> (e.g. RSI_POD=sol ./rsi push).
+set -euo pipefail
+cd "$(dirname "$0")"
+source ./config.sh
+case "${1:-}" in build|controls|run|analyze|approve|override|loop) [ -n "${2:-}" ] && [ -f "pod-$2.env" ] && RSI_POD=${RSI_POD:-$2} ;; esac
+POD_ENV=pod.env; [ -n "${RSI_POD:-}" ] && [ "${1:-}" = pod -o -f "pod-$RSI_POD.env" ] && POD_ENV=pod-$RSI_POD.env
+[ "${1:-}" = pod ] && { printf 'POD_HOST=%s\nPOD_PORT=%s\nPOD_KEY=%s\n' "$2" "$3" "${4:-$HOME/.ssh/runpod}" > "$POD_ENV"; echo "saved $POD_ENV"; exit 0; }
+[ -f "$POD_ENV" ] || { echo "run ./rsi pod root@IP PORT first"; exit 1; }
+source "./$POD_ENV"
+SSH=(ssh -i "$POD_KEY" -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -p "$POD_PORT" "$POD_HOST")
+RSH="ssh -i $POD_KEY -o StrictHostKeyChecking=accept-new -p $POD_PORT"
+LIB=/usr/local/lib/rsi
+arm_ok() { [[ " $ARMS " == *" $1 "* ]] || { echo "unknown arm '$1' (one of: $ARMS)"; exit 1; }; }
+job() {  # job <arm> <name> <command...>: fully detached (setsid -f), so ssh returns at once
+  local arm=$1 name=$2; shift 2
+  "${SSH[@]}" "mkdir -p -m 700 $POD_BASE/rsi-logs && setsid -f flock -n $POD_BASE/rsi-job-$arm.lock $* \
+    > $POD_BASE/rsi-logs/$arm-$name.log 2>&1 < /dev/null; sleep 2; tail -3 $POD_BASE/rsi-logs/$arm-$name.log"; }
+
+case "${1:-}" in
+  push)
+    "${SSH[@]}" "mkdir -p $LIB $POD_ROOT/public $POD_PRIVATE/tests && chmod 700 $POD_PRIVATE"
+    rsync -az --delete -e "$RSH" config.sh pod briefs "$POD_HOST:$LIB/"
+    rsync -az --delete --exclude 'tests/' --exclude .git --exclude '/README.md' -e "$RSH" benchmark/ "$POD_HOST:$POD_ROOT/public/"
+    printf '%s\n' $TASKS | "${SSH[@]}" "cat > $POD_ROOT/public/TASKS"
+    "${SSH[@]}" "mkdir -p $POD_ROOT/papers"
+    rsync -az --delete -e "$RSH" papers/ "$POD_HOST:$POD_ROOT/papers/"   # Fable only, never players
+    for t in $TASKS; do
+      "${SSH[@]}" "mkdir -p $POD_PRIVATE/tests/$t"
+      rsync -az --delete -e "$RSH" "benchmark/tasks/$t/tests/" "$POD_HOST:$POD_PRIVATE/tests/$t/"
+    done
+    "${SSH[@]}" "chown -R root:root $LIB $POD_ROOT/public $POD_PRIVATE $POD_ROOT/papers && chmod -R go-w $LIB && \
+      (getent group fable >/dev/null && chgrp -R fable $POD_ROOT/papers || true) && chmod -R o-rwx $POD_ROOT/papers && \
+      chmod -R a+rX,go-w $POD_ROOT/public && chmod -R go-rwx $POD_PRIVATE"
+    echo pushed ;;
+  setup) "${SSH[@]}" "bash $LIB/pod/setup.sh" ;;
+  codex-login)
+    "${SSH[@]}" -t "install -d -m 700 $POD_PRIVATE/codex-home && CODEX_HOME=$POD_PRIVATE/codex-home codex login --device-auth && \
+      CODEX_HOME=$POD_PRIVATE/codex-home codex login status; chmod -R go-rwx $POD_PRIVATE" ;;
+  claude-token)
+    read -rs -p 'Paste the token from `claude setup-token` (hidden): ' tok; echo
+    printf '%s\n' "$tok" | "${SSH[@]}" "umask 077; cat > $POD_PRIVATE/claude_oauth_token"; unset tok
+    echo "stored on the pod (root only)" ;;
+  signin-check) "${SSH[@]}" "bash $LIB/pod/signin_check.sh" ;;
+  loop)
+    if [ "$2" = all ]; then for a in $ARMS; do job "$a" "loop-$3" bash $LIB/pod/loop.sh "$a" "$3"; done
+    else arm_ok "$2"; job "$2" "loop-$3" bash $LIB/pod/loop.sh "$2" "$3"; fi ;;
+  build)    arm_ok "$2"; job "$2" build bash $LIB/pod/fable.sh "$2" build ;;
+  controls) arm_ok "$2"; job "$2" controls bash $LIB/pod/pass.sh "$2" controls ;;
+  run)      arm_ok "$2"; job "$2" "run-$3" bash $LIB/pod/pass.sh "$2" assay "$3" ;;
+  analyze)  arm_ok "$2"; job "$2" "analyze-$3" bash $LIB/pod/fable.sh "$2" analyze "$3" ;;
+  approve)
+    arm_ok "$2"; n=$(printf %02d $((10#$3)))
+    "${SSH[@]}" "install -d -m 700 $REVIEW_DIR/$2/pass-$n && \
+      printf '%s\t%s\n' \"\$(date -u +%FT%TZ)\" $(printf %q "${4:-approved after review}") > $REVIEW_DIR/$2/pass-$n/APPROVED && \
+      echo approved $2 pass-$n"
+    last=$("${SSH[@]}" "cat $REVIEW_DIR/$2/loop-last 2>/dev/null")
+    [ -n "$last" ] && job "$2" "loop-$last" bash $LIB/pod/loop.sh "$2" "$last" ;;
+  override)
+    arm_ok "$2"; n=$(printf %02d $((10#$3))); [ -n "${4:-}" ] || { echo "give the reason"; exit 1; }
+    "${SSH[@]}" "install -d -m 700 $REVIEW_DIR/$2/pass-$n && printf '%s\n' $(printf %q "$4") > $REVIEW_DIR/$2/pass-$n/GATE-OVERRIDE && echo override written" ;;
+  status)
+    "${SSH[@]}" "for a in $ARMS; do flock -n $POD_BASE/rsi-job-\$a.lock true && echo \"\$a: no job\" || echo \"\$a: job running\"; \
+        l=\$(ls -t $POD_BASE/rsi-logs/\$a-*.log 2>/dev/null | head -1); [ -n \"\$l\" ] && tail -3 \$l | sed 's/^/    /'; done; \
+      flock -n $TRIAL_LOCK true && echo 'trial lock: free' || echo 'trial lock: held'; \
+      cd $POD_ROOT/arms && find . -name result.json -o -name gate.json | sort | while read f; do \
+        printf '%s  ' \"\$f\"; jq -c 'if .problems then {ok, problems} else {raw, pct_of_best, reward, valid, flags} end' \"\$f\"; done; \
+      nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader" ;;
+  pull)
+    mkdir -p arms
+    rsync -az -e "$RSH" --exclude 'assay/' "$POD_HOST:$POD_ROOT/arms/" arms/
+    [ -d assay/.git ] || git clone -q "$ASSAY_REPO" assay
+    for a in $ARMS; do
+      GIT_SSH_COMMAND="$RSH" git -C assay fetch -q --upload-pack "git -c safe.directory='*' upload-pack" "ssh://$POD_HOST:$POD_PORT$POD_ROOT/arms/$a/assay" \
+        "+refs/heads/rsi-frontier/$a/*:refs/heads/rsi-frontier/$a/*" || true
+    done
+    git -C assay branch --list 'rsi-frontier/*'
+    python3 pod/report.py --all arms > REPORT.md && echo "pulled; REPORT.md written" ;;
+  *) sed -n '2,19p' "$0"; exit 1 ;;
+esac
