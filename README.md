@@ -24,7 +24,7 @@ per-trial tables).
 | `records/haiku/controls/` | The instruction-only control trials |
 | `records/haiku/passes/pass-NN/` | `pack/` (what the player ran), `fable/` (analysis, ledger `PROPOSALS.json`, build report, ASSAY commit list), `gate.json`, `trials/` (notes, submission, `result.json`, audit) |
 | `records/haiku/aborted/` | The voided pass 01 (built from grader output), two broken control runs, one killed pass 00 build |
-| `records/approvals/` | The person's approval note for every pass |
+| `records/approvals/` | The overseer agent's approval note for every pass |
 | `records/logs/` | The loop logs from the pod |
 | `records/VOID-sol-h100nvl.md` | Why the second (Codex) arm is void |
 
