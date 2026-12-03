@@ -1,0 +1,1 @@
+{"arm":"haiku","task":"gpu-kernels/kernel-masked-attention","kind":"clock","host":"claude","model":"claude-haiku-5-5","effort":"medium","start":1796327790,"end":1796329020,"budget_s":7200,"agent_exit":0}

@@ -2,6 +2,7 @@
 # Every trial of one arm, one kind, skipping trials that already have a result. Each trial takes the
 # pod-wide trial lock, so the two arms' trials never overlap.
 #   pass.sh <arm> controls          the instruction alone (run once per arm)
+#   pass.sh <arm> clock             the instruction alone, held to the clock (pod/clockrun.sh)
 #   pass.sh <arm> assay <NN>        the arm's pack of pass NN
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -9,6 +10,7 @@ source "$HERE/../config.sh"
 ARM=$1 KIND=$2 PASS=${3:-}
 A=$(arm_dir "$ARM"); U=fable_$ARM
 if [ "$KIND" = controls ]; then BASE=$A/controls; PACK=""; K=control
+elif [ "$KIND" = clock ]; then BASE=$A/clock-controls; PACK=""; K=clock
 else BASE=$A/passes/pass-$PASS/trials; PACK=$A/passes/pass-$PASS/pack; K=assay
   # Never trust a gate.json in the pass folder (Fable owns it): gate again as root, then require the approval.
   /opt/conda/bin/python -I "$HERE/audit.py" gate "$ARM" "$A/passes/pass-$PASS" "$A/assay" "$ASSAY_BASE_TAG" \

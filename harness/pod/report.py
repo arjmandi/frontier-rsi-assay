@@ -50,7 +50,7 @@ if sys.argv[1] == "--all":
                "|---|---|---|---|---|---|---|"]
     detail = []
     for a in arms:
-        stages = [("control", a / "controls")] + [(p.name, p / "trials") for p in sorted((a / "passes").glob("pass-*"))]
+        stages = [("control", a / "controls"), ("clock-control", a / "clock-controls")] + [(p.name, p / "trials") for p in sorted((a / "passes").glob("pass-*"))]
         for name, d in stages:
             rs = rows(d) if d.exists() else []
             if not rs:

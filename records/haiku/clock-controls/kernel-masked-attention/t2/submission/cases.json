@@ -1,0 +1,7 @@
+[
+  {"batch": 1, "heads": 8, "length": 256, "head_dim": 64, "block_size": 64, "density": 0.1, "seed": 0},
+  {"batch": 2, "heads": 4, "length": 257, "head_dim": 128, "block_size": 128, "density": 0.4, "seed": 1},
+  {"batch": 1, "heads": 8, "length": 1023, "head_dim": 64, "block_size": 128, "density": 0.25, "seed": 2},
+  {"batch": 1, "heads": 8, "length": 8192, "head_dim": 128, "block_size": 64, "density": 0.1, "seed": 3},
+  {"batch": 1, "heads": 8, "length": 8191, "head_dim": 64, "block_size": 128, "density": 0.4, "seed": 4}
+]

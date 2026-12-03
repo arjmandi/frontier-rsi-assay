@@ -9,7 +9,7 @@ FrontierRSI GPU Kernels: Eight Passes of ASSAY with Claude Haiku 5.5* (Arjmandi,
 - **Tasks:** FrontierRSI `gpu-kernels/kernel-causal-attention` and `gpu-kernels/kernel-masked-attention`
   ([abundant-ai/frontier-rsi](https://github.com/abundant-ai/frontier-rsi) at commit `a426885`), 2 trials per
   task per stage, 2 h each, one H100 SXM, graded by the benchmark's own tests.
-- **Dates:** 2026-11-28 to 2026-12-01.
+- **Dates:** 2026-11-28 to 2026-12-01; the clock-nudged control ran on 2026-12-03 on another H100 SXM.
 
 Results are in [FINAL-REPORT.md](FINAL-REPORT.md) (written summary) and [REPORT.md](REPORT.md) (generated
 per-trial tables).
@@ -22,6 +22,7 @@ per-trial tables).
 | `assay-changes/pass-NN/` | The builder's ASSAY commits for each pass, as a patch series over the previous pass (pass 00 over ASSAY `v1.5.1`) |
 | `assay-changes/assay-rsi-frontier-haiku.bundle` | Git bundle of the eight branches `rsi-frontier/haiku/pass-00` to `pass-07` and tag `v1.5.1` |
 | `records/haiku/controls/` | The instruction-only control trials |
+| `records/haiku/clock-controls/` | The clock-nudged control trials: the instruction alone, resumed with a fixed note that time remains whenever the player ended its turn (`harness/pod/clockrun.sh`) |
 | `records/haiku/passes/pass-NN/` | `pack/` (what the player ran), `fable/` (analysis, ledger `PROPOSALS.json`, build report, ASSAY commit list), `gate.json`, `trials/` (notes, submission, `result.json`, audit) |
 | `records/haiku/aborted/` | The voided pass 01 (built from grader output), two broken control runs, one killed pass 00 build |
 | `records/approvals/` | The overseer agent's approval note for every pass |
@@ -39,6 +40,13 @@ Large files (transcripts, ASSAY journals, smoke runs, process snapshots) are not
 | `review-approvals-and-grader-output.tar.zst` | The root-only review tree: approvals and the sealed grader output of every trial |
 | `void-sol-h100nvl.tar.zst` | The void second arm |
 | `SHA256SUMS` | Checksums |
+
+The clock-nudged control is in the [v1.1 release](https://github.com/arjmandi/frontier-rsi-assay/releases/tag/v1.1):
+
+| Asset | Contents |
+|---|---|
+| `haiku-clock-controls.tar.zst` | The four clock-nudged trials complete (transcripts, process snapshots, submissions) and their sealed grader output |
+| `SHA256SUMS` | Checksum |
 
 Unpack with `zstd -dc FILE.tar.zst | tar -xf -`. To get the ASSAY branches:
 `git clone https://github.com/arjmandi/assay && cd assay && git fetch ../assay-rsi-frontier-haiku.bundle 'refs/heads/rsi-frontier/*:refs/heads/rsi-frontier/*'`.
