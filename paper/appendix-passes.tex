@@ -1,0 +1,194 @@
+\section{What each pass resolved}
+\label{app:passes}
+
+This appendix summarizes, pass by pass, what the builder diagnosed, what it changed at each layer of the HRA,
+what the player then scored, and what the change resolved and left open. ``Resolved / not'' for pass $k$ is
+read from the builder's analysis of pass $k$, written at the start of pass $k+1$; pass 07 has no such analysis.
+Ledger ids (P$k$-$xx$) refer to \texttt{records/haiku/passes/pass-0$k$/fable/PROPOSALS.json} in the
+repository; the analyses are \texttt{.../fable/ANALYSIS.md} (pass 00: \texttt{BUILD-REPORT.md}). The builder
+filed changes to the stop gate, the session runner and the player's brief under layer 3, marked
+``operator''; we list them apart. Results are \% of best, with the reward in brackets where positive.
+Table~\ref{tab:passes} gives the overview.
+
+\begin{table}[h]
+\centering
+\caption{The eight passes at a glance: the main break the builder named, its main answer, and the result.}
+\label{tab:passes}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l p{4.4cm} p{4.6cm} p{2.6cm}}
+\toprule
+Pass & Break named (from the previous pass) & Main answer & causal / masked \\
+\midrule
+00 & a manual for worlds with a WIN, not a clock; dead task tool & clock section in the constitution; one world, \texttt{CHECK}/\texttt{MEASURE} only & 81.0, 83.4 / inv., 84.3 \\
+01 & every trial self-stopped with 55--85\% of the clock left & gate clock rule, \texttt{-{}-to-clock}; confirmation; \texttt{PROFILE}, \texttt{PROBE} & 88.2, 89.5 / 80.1, 87.0 \\
+02 & design fixed early; retunes below noise for 46--104 min & noise-aware rank; \texttt{-{}-hold-file}; \texttt{ktried}; range panel & 84.4, 88.8 / 73.9, 90.9 \\
+03 & candidates written to satisfy the gate, predicted to lose & work counts only on a raise; \texttt{raw\_ms}/\texttt{cut\_ms}; tie re-sweep & 85.9, 82.7 / 81.8, 86.1 \\
+04 & gate's note quoted as a licence to stop; belief decides what is measured & ``named and unmeasured is open''; coverage ledger \texttt{kmenu} & 90.1, 91.4 / 80.5, 96.9 \\
+05 & the winning name dismissed in writing eight times & ledger by routine; the floor; standing list replaced & 91.3, 86.8 / 70.9, 77.8 \\
+06 & each pass-05 mechanism became a queue & ledger only falls; predicted cut (state \texttt{cut}) & 84.3, 83.7 / 90.2, inv. \\
+07 & false floor; accounts missing their largest part; scale-blind validity & floor on the result (state \texttt{raw}); scale list; mean-of-four timing & 88.5, 83.9 / 82.5, 82.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pass 00: the initial build}
+\paragraph{Diagnosed} (task statements and four smoke runs). \assay{}'s manual teaches worlds with a WIN and an
+action budget; these tasks have a measured quantity, a clock, and ``whatever valid file is in place then''
+(P00-01). The task's own tool did not run on the pod for want of a Python package (P00-17). In every smoke the
+player banked the library call within a minute and tried to end its turn about two minutes in. Its own routine
+was correct but 1.4 to 2 times slower than the library call. The controls (read later) all stopped on their own
+at 1.8 to 9.4 minutes, three believing far more time had passed.
+\paragraph{Changed.} Layer 1: a world-agnostic section ``Worlds that end at a clock'' (hold a valid result
+first; predict with a number and a band; learn the noise; one change at a time; an earlier session's verdict is
+assumed, not known). Layer 2: a \texttt{pace} module with five clock conditions; two built-ins off. Layer 3: one
+world, \texttt{kernel-bench}, whose only paid, predicted actions are \texttt{CHECK} and \texttt{MEASURE}; the
+best passing sweep is banked at the graded path; limits set from the clock; progress is a raise of the best;
+hooks deny the task tool outside the adapter. Operator: a brief with no licence to stop; the shipped session
+runner run to the deadline. Layer 4: readings \texttt{last.ms}, \texttt{last.passed}, \texttt{best.ms}.
+Rejected 10, among them P00-03 (stop the gate from offering a stop), because the brief forbade a stop mechanism
+before a record showed the break.
+\paragraph{Result.} 81.0, 83.4 / inv., 84.3; 18 to 54 minutes.
+\paragraph{Resolved / not.} It beat the control on both tasks with every action predicted, but every trial
+still ended on the player's own stop with 55 to 85\% of the clock left, through the exit the 1.5.1 gate's message
+offers, and one file banked on one sweep at one seed was graded invalid.
+
+\subsection{Pass 01}
+\paragraph{Diagnosed.} All four trials quoted the gate's ``if you judge the goal unreachable \ldots\ STOP'' and
+took it over the brief, 7 to 92 seconds after a block (P01-07); each stop rested on an untested rule (``needs a
+feature the language lacks''). Bands were wide enough to hold ``faster'' and ``slower'' alike. The invalid file
+was measured once, at one seed, on the built-in cases. Private timing scripts ran outside the journal, up to
+29\% of one trial (P01-14).
+\paragraph{Changed.} Layer 1: predict the difference with a band narrower than it; one sample is not the range;
+``the tools cannot do it'' is a conclusion to test. Layer 2: \texttt{pace} rewritten (the clock priced in
+sweeps, a resume check quoting the last verdict). Layer 3: confirmation before banking (a second seed and an
+untimed range panel), \texttt{PROFILE}, \texttt{PROBE}, the shell interpreter closed, a margin on the error bound.
+Operator: the gate's clock rule (no stop ends the run; a session is released after three idle blocks),
+\texttt{-{}-to-clock} and \texttt{-{}-resume-prompt} in the runner, a standing go-ahead in the brief. Layer 4:
+readings \texttt{last.gain}, \texttt{last.edit}. Rejected 10, among them P01-10 (never release a held session),
+which the ARC-AGI-3 work had measured as a loop, and P01-19/20, which would have inferred the hidden grader.
+\paragraph{Result.} 88.2, 89.5 / 80.1, 87.0; 118 minutes each.
+\paragraph{Resolved / not.} The early stop was gone (all four trials ran out the clock, all valid). But the
+player stopped searching and went on buying: its design was fixed in the first 3 to 10 minutes, and 46 to 104
+minutes a trial went to retunes below the noise while the coverage line reported nothing missing.
+
+\subsection{Pass 02}
+\paragraph{Diagnosed.} The last gain larger than the spread came at 14 to 71 minutes; the rest bought small
+settings and repeats to satisfy the gate, which held any session that bought anything (331 blocks; one session
+answered 24 blocks with 27 sweeps of an unchanged file). The rank banked any lower mean of two sweeps, so banked
+times crept down on noise. Asked for a band that excludes zero, players predicted losses.
+\paragraph{Changed.} Layer 1: a difference inside the spread is a tie; a loss measures one build, not its idea.
+Layer 2: a status section on the record since the best last moved, with open items; new receipt lines; a
+misfiring \texttt{miss\_streak} signal off. Layer 3: a rank that knows its noise (samples by seed, a band);
+\texttt{ktried}; a timed range panel; a notes cap. Operator: \texttt{-{}-hold-file}, so the gate keeps a session
+only while counted work rises; one clock; no session in the gate's last seconds. Layer 4: readings for the band,
+rank and panel. Rejected 9, among them P02-05 (a block-mode demand): ``this player fills structure in form''.
+\paragraph{Result.} 84.4, 88.8 / 73.9, 90.9 (0.104).
+\paragraph{Resolved / not.} The sweeps of unchanged files stopped and one trial reached the reward band for the
+first time, but grades did not move: the player filled the clock with what the gate now counted, candidates
+written in under a minute, predicted by their author to lose, each split by rote.
+
+\subsection{Pass 03}
+\paragraph{Diagnosed.} ``The gate wants another candidate, so I'll write one \ldots\ I expect it to lose'': 44 to
+61 minutes a trial under a hold, about 150 held minutes buying one raise of 0.5 ms. After minute 20 small
+changes paid better than large ones. Of 19 near-ties only 2 were re-swept, and both became the new best.
+\paragraph{Changed.} Layer 1: the price of a part is the total with it taken out. Layer 2: \texttt{pace} reports
+yield by size of change. Layer 3: a timed failed run reports \texttt{raw\_ms} and \texttt{cut\_ms}; a near-band
+tie is re-swept beside the best; banking by range. Operator: work counts only when the best is raised;
+\texttt{-{}-last-start-seconds}; \texttt{kstart} with rotating lenses; the brief rewritten around probing and
+taking parts out. Layer 4: readings \texttt{raw\_ms}, \texttt{cut\_ms}. Rejected 9, among them the block-mode
+demand again (``three passes showed three forms of compliance'').
+\paragraph{Result.} 85.9, 82.7 / 81.8, 86.1.
+\paragraph{Resolved / not.} The predicted-loser builds went, and the tie re-sweep gave 8 new bests in 22. Grades
+stayed flat because the gate's third note (``do not invent one'') became an exit written by the harness, quoted
+as the reason to stop in all four trials.
+
+\subsection{Pass 04}
+\paragraph{Diagnosed.} The gate's note was quoted back as a reason to stop in all four trials (P04-09). Belief
+decided what got measured: a three-line change named at minute 98 was refused eight times as ``low prior''; its
+57-second sweep gave three raises, 46.76 to 44.84 ms. After minute 40, 85 to 100\% of predictions were
+\texttt{gain = 0 $\pm$ 0.3}, which hold whatever happens. 26 of 32 constructions were dropped after one sweep.
+\assay{}'s cap of 16 states ended numeric probe predictions at minute 26 to 55.
+\paragraph{Changed.} Layer 1: ``What you can name and have not measured is open, whatever you expect of it'';
+remove before you tune. Layer 2: the player's expectations shown in the status; a coverage ledger of the task's
+language (\texttt{kmenu}) read at run time; orphan constructions and ties to combine named. Layer 3: an own file
+at parity with the library may be banked; the masked panel gains cases, \texttt{kcases}; versioned probe states.
+Operator: the gate's note rewritten; the last session held to the clock, \texttt{-{}-grace-seconds}. Layer 4: the
+plan holds only named, unmeasured ideas. Rejected 11, among them P04-03 (a rule to name a sign), which ``would be
+answered in form''.
+\paragraph{Result.} 90.1 (0.013), 91.4 (0.151) / 80.5, 96.9 (0.715): the best pass.
+\paragraph{Resolved / not.} ``Low prior'' appears in no transcript, and the ledger produced the largest late raise
+(2.68 ms at minute 97.5). The filter came back as ``does not apply'' (11 to 47 times a trial), the winning name
+was dismissed eight times before it was swept, and the ledger dropped a name after one placement anywhere.
+
+\subsection{Pass 05}
+\paragraph{Diagnosed.} The 2.68 ms name was shown from minute 27.8 and dismissed in writing eight times. The gate's
+standing list (``every setting of every part'') drew 16 to 21 single-setting sweeps a trial, none raising the
+best. Accounts were taken without the floor; one trial aimed 23 of 41 candidates at a part it believed was 44\%
+and was 15\%. Masked files 2\% apart locally were graded 20\% apart, which the builder said it could not explain.
+\paragraph{Changed.} Layer 1: enumerate place by place; ``does not apply'' is the world's to say; split from the
+floor. Layer 2: the ledger by routine; the floor and the price shown; open items clear once built on. Layer 3:
+\texttt{PROFILE by=range}. Operator: the standing list replaced by two open items and ``run \texttt{kstart next}''.
+Layer 4: range readings. Rejected 11.
+\paragraph{Result.} 91.3 (0.138), 86.8 / 70.9, 77.8.
+\paragraph{Resolved / not.} Setting retunes and strikes by argument ended, but each new mechanism became a queue:
+52 to 73 name placements a trial, most changing nothing, and \texttt{kstart next} 18 to 31 times a trial; masked
+grades were the worst since pass 02. In the builder's words, the four failed predictions were the four mechanisms
+pass 05 was built around.
+
+\subsection{Pass 06}
+\paragraph{Diagnosed.} The ledger took a quarter to a third of paid actions; first placements still paid,
+re-placements once in thirty. The grade follows the built-in sweep, not the range panel. What decided trials was
+the first draft and candidate size: of 502 candidates, 378 of three lines or fewer gave 20 raises, 45 of fifteen
+lines or more gave 16. A part taken out could not be predicted, because \texttt{cut\_ms} was not a declared state.
+\paragraph{Changed.} Layer 1: use what the statement promises; an enumeration is bounded; a name inserted to change
+nothing was not tried. Layer 2: the ledger counts only never-used names and can only fall; only clearable open
+items; ``small changes have stopped paying''. Layer 3: operator items only (one reading at a time; simpler gate
+note; the resume prompt runs \texttt{kstart} first). Layer 4: an eighth state, \texttt{cut}. Rejected 9, among
+them P06-07 (demand a probe after a miss) as ``the sixth queue''.
+\paragraph{Result.} 84.3, 83.7 / 90.2 (0.017), inv.
+\paragraph{Resolved / not.} The predicted cut was the change that paid most (86 to 100\% of cuts predicted) and the
+placement queue shrank. But the bounded ledger was served by its letter, sessions restarted every four minutes,
+and a file whose buffer grows with the square of the sequence length was banked and graded invalid.
+
+\subsection{Pass 07}
+\paragraph{Diagnosed.} One trial held a floor 9.7 ms too high for 106 minutes, taken on a stand-in; both masked
+accounts left out their largest part. The rank compared candidates with a banked time its later sweeps did not
+reach. Each session re-read about 70 thousand characters. The invalid file's buffer peaked at 3.4 to 4.3 GiB, and
+nothing measured was larger than the largest built-in case.
+\paragraph{Changed.} Layer 1: the floor is taken on the result itself; parts must add up. Layer 2: cuts compared
+with the work above the floor; a ``surprise'' open item; \texttt{kmenu} becomes a reference. Layer 3: a scale case
+at the joint corner of length, batch and heads, run at confirmation; a file's time is the mean of its newest four
+sweeps. Operator: readings handed once each; a session that keeps buying is kept 20 minutes. Layer 4: a ninth
+state, \texttt{raw}. Rejected 7.
+\paragraph{Result.} 88.5, 83.9 / 82.5, 82.8; all valid, none rewarded.
+\paragraph{Resolved / not.} No later analysis exists. The invalid grade did not recur, but no trial reached the
+band and the pass means returned to the pass 01 level.
+
+\section{Across passes}
+\label{app:cross}
+
+\paragraph{Recurring failure shapes.} (1) The early stop and its substitutes: after pass 01 removed the exit, the
+wish to stop reappeared as low-yield activity that satisfied the harness. (2) Any rule meant to get something
+measured became a queue: retunes (pass 01), predicted losers split by rote (02), a licence to stop (03), ``does
+not apply'' (04), placements that changed nothing (05), a bounded ledger served by its letter (06). (3) Compliance
+in form: a demand for a structured block of reasoning was proposed in every pass and rejected every time, on the
+same ground. (4) Predictions that cannot miss: wide bands, predicted losses, then \texttt{gain = 0 $\pm$ B} on most
+late candidates. (5) One design per trial, fixed in the first 3 to 10 minutes; every level-5 entry records it.
+(6) Validity judged on too small a sample, behind both invalid grades, answered by confirmation, the range panel
+and finally the scale case.
+
+\paragraph{Where the changes went.} Layer 3 received the most implemented changes (12, 10, 9, 9, 8, 5, 4, 8 for
+passes 00 to 07), of which three or four per pass from pass 01 on were operator changes, the main levers. Layer
+2 grew (2, 1, 3, 2, 3, 4, 4, 5) as recurring advice moved into code that reads the record. Layer 1 received one or
+two world-agnostic rewrites per pass, never a world fact. Layer 4 received one change per pass, always new readings;
+pre-declaring states for the player was refused each time. Of the 18 \assay{} commits, 10 are constitution text and
+8 are runner, gate and command-line changes, all in passes 01 to 04.
+
+\paragraph{Why the pass 04 gain did not persist.} The builder's analyses give four reasons. Pass 04's reward was
+thin: its causal trials were in the band by 0.1 and 1.4 points, and 0.715 of its masked reward came from one trial
+whose graded-to-local time ratio no other file had. Pass 05 changed many levers at once and moved the break, and
+with no ablation no millisecond can be credited to one change. The first draft decides most of the score: the gap
+between a task's two trials at minute 15 is larger than what the second hour buys (causal 3.2 ms against 0.2 to
+0.3 ms; masked 34 ms against 1.2 to 6.8 ms). And noise: a two-trial pass mean carries about 1.5 points of noise on
+causal, so only the gap between the best passes (01, 04, 05) and the worst (00, 03, 06) is clearly larger than it.

@@ -1,0 +1,935 @@
+\documentclass{article}
+\PassOptionsToPackage{authoryear,round,sort}{natbib}
+
+\usepackage[preprint]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black}
+
+\newcommand{\assay}{\textsc{assay}}
+\newcommand{\repo}{\url{https://github.com/arjmandi/frontier-rsi-assay}}
+\newcommand{\releaseurl}{\url{https://github.com/arjmandi/frontier-rsi-assay/releases/tag/v1.0}}
+\newcommand{\pct}[1]{#1\%}
+\newcommand{\rqn}[1]{\textbf{RQ#1}}
+\newcommand{\takeaway}[1]{\par\smallskip\noindent\fcolorbox{gray!45}{gray!6}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\small\textbf{Takeaway.} #1}}\par\medskip}
+
+\title{Time Is Not Search:\\Harness Rewriting versus Time on Task\\for a Frozen Small Model on GPU Kernels}
+
+\author{%
+  Mohsen Arjmandi\\
+  Independent researcher\\
+  \texttt{mohsen.arjmandi@gmail.com}%
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Gains reported for self-improving agent harnesses are hard to attribute: a rewritten harness changes
+how an agent works, and it usually also changes how long the agent works. We study this confound on
+the two GPU-kernel tasks of FrontierRSI, which ask for a fast causal or block-sparse attention kernel,
+forward and backward, within two hours on one H100, scored by hidden tests against the best time any
+model has reached. A frozen player, Claude Haiku 5.5 at medium effort, runs inside \assay{}, a harness
+that admits every action only with a prediction graded against the world. After each pass, a stronger
+builder model reads the player's complete record, but not the grader's output, and rewrites the
+harness. Over seven rewritten passes the player reaches \pct{87.1} and \pct{83.2} of the best time,
+against \pct{72.7} and \pct{61.6} with the task instruction alone. To separate method from minutes, we
+run a time-matched control: the same player without the harness, resumed whenever it stops until the
+budget is spent. It reaches \pct{74.3} and \pct{73.9}; its graded file stops changing after a median of
+15 minutes, while harnessed players produce their best kernel at a median of minute 98. The harness
+leads the time-matched control by 12.8 points on causal attention (one-sided permutation $p=0.0003$)
+and 9.2 on masked attention ($p=0.02$); pooled with a weaker time control that ends after repeated
+refusals, the masked lead shrinks to 3.7 points ($p=0.19$) and stays unsettled. We call the control's
+behavior the \emph{idle clock}: holding an agent to its budget keeps the session open but does not make
+it search. Iterating the rewrite did not compound: the lift appears with the first rewrite and holds,
+without trend, for six more. We release every record, including voided runs.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+The harness around a language model, meaning the instructions, tools, memory and control flow that turn
+a model into an agent, has become a lever on agent performance comparable to the model itself, and a
+growing body of work improves harnesses automatically. Meta-agents search over agent designs
+\citep{hu2024adas} and code-represented workflows \citep{zhang2025aflow}; textual feedback from a
+stronger model updates the prompts and code of a weaker one \citep{yuksekgonul2025textgrad}; prompts
+evolve under self-referential mutation \citep{fernando2024promptbreeder}; skill libraries accumulate
+across episodes \citep{wang2023voyager}; coding agents rewrite their own scaffolds under empirical
+validation \citep{zhang2025dgm,wang2026hgm}; and refiners rewrite an embodied agent's harness from its
+trajectories \citep{karten2026continual}. Unlike training-based approaches to the same tasks
+\citep{li2026cudal1,woo2026tritonrl}, these methods leave the model's weights untouched.
+
+Attributing the gains of such methods is harder than measuring them. A rewritten harness differs from
+its baseline in method, and usually also in how long the agent works on the task. Test-time compute is
+itself a strong lever \citep{snell2024scaling}, and many agents spend little of the budget they are
+given: on PaperBench, most models ``frequently finished early'' \citep{starace2025paperbench}, and
+FrontierRSI's authors report that some models stop at a stated target while others keep improving
+\citep{abundant2026leaderboard}. A harness that merely keeps an agent working could earn its gain from
+minutes alone. As \citet{kapoor2024agents} put it, ``failing to identify the sources of empirical gains
+is a longstanding issue''; the remedy they propose is to test simple baselines before crediting the
+mechanism. For harness self-improvement, the simple baseline is the same model given the same time.
+
+We run that baseline on FrontierRSI \citep{abundant2026frontierrsi}, a benchmark of open-ended tasks
+that improve parts of AI's own machinery on real GPUs, using its two GPU-kernel tasks: a causal and a
+block-sparse attention kernel, forward and backward, written within two hours on one H100 and scored by
+hidden tests against the best time any model has reached. The player is a frozen small model, Claude
+Haiku 5.5 at medium effort, inside \assay{} \citep{arjmandi2026assay}, a harness that admits every
+action only with a prediction that code grades against the world. After each pass a stronger builder
+model, Claude Fable 5.2, reads the player's complete record, but never the grader's output, and
+rewrites the harness (Figure~\ref{fig:loop}). We ask four questions:
+\begin{itemize}
+\item[\rqn{1}] Does iterative harness rewriting lift a frozen small model on open-ended kernel optimization?
+\item[\rqn{2}] Is the lift explained by time on task?
+\item[\rqn{3}] Does the lift compound across rewrites?
+\item[\rqn{4}] Where does the builder intervene, and what lies beyond its reach?
+\end{itemize}
+
+Over seven rewritten passes, the player reaches \pct{87.1} of the best time on causal attention and
+\pct{83.2} on masked attention, against \pct{72.7} and \pct{61.6} with the task instruction alone
+(\rqn{1}). The same player without the harness, resumed until the two hours are spent, reaches only
+\pct{74.3} and \pct{73.9}: its graded file stops changing after a median of 15 minutes, and the rest of
+the budget passes in one-turn refusals to continue. Harnessed players produce their best kernel at a
+median of minute 98. The harness leads this time-matched control by 12.8 and 9.2 points (\rqn{2}); the
+masked lead is weaker against a second time control and we treat it as unsettled. The lift appears
+with the first rewrite and then holds without trend (\rqn{3}). The builder's 207 logged proposals sit
+mostly at the harness's binding to the kernel world, and every pass's ledger records the same limit:
+the harness can discipline the search, but the new constructions it rewards must come from the model
+(\rqn{4}).
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item We design a \textbf{time-matched evaluation} for harness self-improvement: an instruction-only
+  control, a refusal-terminated control and a full-clock control bracket the harness passes, and we
+  time when each trial's graded kernel was produced (Section~\ref{sec:setting}).
+\item We report \textbf{eight measured passes} of iterative harness rewriting on FrontierRSI's two kernel
+  tasks, with every trial's time, share of the best, reward and record, and show that the harness's
+  lift survives the time-matched control on causal attention and, less firmly, on masked attention
+  (Section~\ref{sec:results}).
+\item We identify the \textbf{idle clock}, the failure that time-matching exposes: an agent held to its
+  budget keeps its session open but stops changing its answer. Removing the agent's ability to stop
+  does not remove it (Section~\ref{sec:rq2}).
+\item We show that, in a single-lineage loop without selection, \textbf{the rewrite does not compound},
+  and we locate the builder's interventions with a ledger of proposals by harness layer
+  (Sections~\ref{sec:rq3}--\ref{sec:rq4}).
+\item We release \textbf{the complete record}: harness versions, packs, ledgers, transcripts, journals,
+  sealed grader output, and every voided pass and attempt (Section~\ref{sec:integrity}).
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=6mm and 10mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=9mm, inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  lab/.style={font=\scriptsize, align=center}]
+\node[box, fill=blue!6, text width=3.1cm] (build) {\textbf{Builder} (Fable 5.2)\\reads records layer by layer,\\writes ledger, pack, \assay{} commits};
+\node[box, fill=orange!10, text width=2.6cm, right=of build] (gate) {\textbf{Gate} (root)\\clean smoke, no kernel code,\\ledger covers layers 1--5};
+\node[box, fill=green!8, text width=2.4cm, right=of gate] (human) {\textbf{Overseer} (Opus 5.5)\\reviews pack, scans\\builder's transcripts,\\approves};
+\node[box, fill=gray!8, text width=3.1cm, below=12mm of human] (trials) {\textbf{Player} (Haiku 5.5, medium)\\2 tasks $\times$ 2 trials, 2 h each,\\inside the \assay{} pack};
+\node[box, fill=red!6, text width=2.6cm, left=of trials] (grade) {\textbf{Grader} (benchmark's)\\hidden tests, 5 sweeps\\$\times$ 100 cases};
+\node[box, fill=yellow!10, text width=3.1cm, left=of grade] (seal) {\textbf{Record}\\journals, transcripts, notes,\\\texttt{result.json}; grader\\output sealed};
+\draw[arr] (build) -- (gate);
+\draw[arr] (gate) -- (human);
+\draw[arr] (human) -- (trials);
+\draw[arr] (trials) -- (grade);
+\draw[arr] (grade) -- (seal);
+\draw[arr] (seal) -- node[lab, left] {next pass} (build);
+\end{tikzpicture}
+\caption{One pass of iterative harness rewriting. The builder reads the previous pass's complete record
+and writes the next pack; an automatic gate and an overseer agent must pass it; the frozen player runs
+it under the benchmark's budget. The grader's own output is sealed: the builder sees only each trial's
+time, share of the best, reward and validity.}
+\label{fig:loop}
+\end{figure}
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Automated harness and workflow optimization.} ADAS \citep{hu2024adas} and AFlow
+\citep{zhang2025aflow} search over agent designs and code-represented workflows using execution feedback,
+with a stronger optimizer and a cheaper executor, as here. TextGrad backpropagates a stronger model's
+textual critique into a weaker system's prompts and code, gating each update on validation
+\citep{yuksekgonul2025textgrad}; our builder's analysis of the player's journals is prompt-and-code
+optimization in this sense, without a validation gate. Promptbreeder evolves prompts and the mutation
+prompts that improve them \citep{fernando2024promptbreeder}, and reports that its predecessor's selection
+plateaued after a few rounds, the failure mode we observe in \rqn{3}. Voyager keeps a frozen model and puts
+improvement in a skill library and a curriculum \citep{wang2023voyager}. Closest to our setup,
+\citet{nie2026understanding} have one model rewrite the harness of a smaller one and show that ``hidden''
+design choices, namely the starting artifact, the credit horizon and the batching of experience, can decide
+whether such loops improve; our loop fixes these choices at one setting (the released \assay{}, one
+previous pass, four trials) and we read its plateau in their terms. Continual Harness rewrites an
+embodied agent's harness online, without resets, and finds a capability floor below which smaller models
+do not benefit \citep{karten2026continual}; our loop is reset-based, rewriting between passes, and its
+player is above that floor on these tasks.
+
+\paragraph{Self-improving agents.} The G\"odel machine proposed self-rewriting under proof
+\citep{schmidhuber2007godel}. Practical systems replace proof with measurement: STOP improves a
+scaffolding program with itself \citep{zelikman2023stop}, the G\"odel Agent and SICA let one agent modify
+its own logic or code \citep{yin2024godelagent,robeyns2025sica}, the Darwin G\"odel Machine keeps an
+archive of self-modified coding agents \citep{zhang2025dgm}, and the Huxley-G\"odel Machine shows that a
+modification's immediate score is a poor guide to the productivity of its descendants, a
+\emph{metaproductivity--performance mismatch} \citep{wang2026hgm}. In this literature ``self-referential''
+or ``recursive'' means that the improver is itself improved. Ours is not: the builder is a fixed,
+stronger model, and only the player's harness changes. FrontierRSI uses ``recursive self-improvement''
+for tasks that improve AI's own machinery; we follow its name for the benchmark and call our loop
+\emph{iterative harness rewriting}. The player's own earlier results under this loop on ARC-AGI-3 are in
+\citet{arjmandi2026rsi}.
+
+\paragraph{Test-time compute and time budgets.} \citet{snell2024scaling} show that test-time compute can
+substitute for parameters when allocated per problem, and compare methods at matched budgets. PaperBench's
+IterativeAgent removes a model's ability to end early and forces it to use its whole budget; this helped
+some models and hurt one, and the best model's score ``mostly plateau[ed] after the first hour''
+\citep{starace2025paperbench}. Our full-clock control applies the same intervention to the bare player
+and compares it with a harness at the same wall-clock budget. \citet{kapoor2024agents} argue that agent
+evaluations must control for cost and test simple baselines; we follow the second recommendation fully
+and the first only in part (Section~\ref{sec:limits}).
+
+\paragraph{Automated kernel optimization.} FunSearch pairs a frozen model with an evaluator that
+``guards against confabulations'' \citep{romera2024funsearch}; AlphaEvolve and the AI CUDA Engineer
+extend evolutionary search to kernels and algorithms \citep{novikov2025alphaevolve,lange2025aicudaengineer}.
+KernelBench asks for fast kernels for PyTorch programs \citep{ouyang2025kernelbench}. Speedups in this
+area have proven fragile: robust-kbench found that most of an earlier headline speedup came from
+benchmark loopholes \citep{lange2025robustkbench}, CUDA-L1 catalogues reward hacks such as unsynchronized
+streams and deferred evaluation \citep{li2026cudal1}, and TritonRL shows how much correctness inflates
+without functional verification \citep{woo2026tritonrl}. CUDA-L1 further concludes that parameter updates
+are necessary, since its frozen-model baseline underperforms; our results bear on that claim for a
+narrower setting (Section~\ref{sec:discussion}). The tasks here ask for attention kernels of the kind
+FlashAttention made fast by tiling and recomputation \citep{dao2022flashattention,shah2024flashattention3},
+on a tile compiler \citep{tillet2019triton}.
+
+\paragraph{Evaluation of AI research agents.} RE-Bench \citep{wijk2024rebench}, MLE-bench
+\citep{chan2024mlebench} and PaperBench \citep{starace2025paperbench} measure agents on research
+engineering; CTRL-ALT-DECEIT studies agents that work against their evaluators in such tasks
+\citep{ward2025ctrlaltdeceit}; and the Agentic Benchmark Checklist separates \emph{outcome validity}
+(the check indicates success) from \emph{task validity} (the task is solvable only with the target
+capability) \citep{zhu2025abc}. Concurrent benchmarks study related forms of self-improvement
+\citep{wang2026rsiforge,chi2026ai4ai,huang2026rsiarena,zhu2026rsiagent}. We know of no published study
+that reports results on FrontierRSI beyond its own leaderboard.
+
+\section{Problem setting}
+\label{sec:setting}
+
+\subsection{Tasks and score}
+FrontierRSI's public repository holds 8 of its 27 tasks; each is a Harbor task \citep{harbor2025} with an
+instruction, a container, starter code, development tools and a grader with hidden evaluation data. We
+use its two GPU-kernel tasks at commit \texttt{a426885}. \emph{kernel-causal-attention} asks for causal
+attention, forward and backward, in BF16; \emph{kernel-masked-attention} asks for block-sparse attention
+under a Boolean block mask (block widths 64 or 128, densities 10--40\%, sequence lengths 256 to 8{,}192).
+Both must be written in a restricted Python subset in one file, support backpropagation, and meet an
+error bound (NRMSE $\le 0.01$) and a memory limit. Each provides a development tool that checks and times
+a candidate on public cases. The agent budget is two hours (\texttt{timeout\_sec} 7{,}200) on one H100
+SXM without network access.
+
+The grader times the final submission over five sweeps of 100 hidden cases and takes the median sweep
+time $r$. With $b$ the best valid time of any model as of 2026-11-20 (96.30\,ms causal, 51.02\,ms
+masked), the reward is
+\begin{equation}
+\text{reward} = \mathrm{clip}\!\left(\frac{b/0.9 - r}{b/0.9 - b},\, 0,\, 1\right),
+\end{equation}
+so a trial earns reward only within \pct{90} of the best time and earns 1 at the best. A submission that
+fails a correctness, accuracy or resource check is invalid and scores 0. Because reward is zero for most
+trials, our primary measure is the \emph{share of the best}, $b/r$, which is continuous; we report reward
+alongside it.
+
+\subsection{Player, harness and builder}
+Let $M$ be the player, a fixed model in a fixed agent (Claude Haiku 5.5 at medium effort in Claude
+Code), and let $H_k$ be the harness in pass $k$. A pass runs $M$ inside $H_k$ for two trials on each task
+and yields a record $R_k$ (transcripts, journals, notes, submissions) and a grade summary $s_k$ (each
+trial's time, share of the best, reward and validity). A builder $B$ (Claude Fable 5.2) produces the next
+harness from the current one:
+\begin{equation}
+H_{k+1} = B\big(H_k,\; R_k,\; s_k\big),
+\end{equation}
+with $H_0$ built from the task statements and \assay{} 1.5.1. The grader's own output, which names
+hidden case shapes, is never an input. $B$ sees only the newest pass; there is no archive and no
+selection among harnesses. We call this loop \emph{iterative harness rewriting}.
+
+\subsection{Conditions}
+The conditions differ in two factors, the harness and the time the player spends on the task
+(Table~\ref{tab:conditions}). The \emph{instruction-only} control is the task as Harbor gives it. The
+two time controls give the bare player more time without giving it a method: whenever it ends its turn
+with time left, a runner resumes the same conversation (\texttt{claude -p -{}-continue}) with one fixed
+note: the budget is not spent, about $N$ minutes remain, the file in \texttt{/app/submission} when time
+ends is graded, keep working until then. The \emph{refusal-terminated} control ends a trial after five
+resumed sessions in a row each shorter than 20 seconds. The \emph{full-clock} control never ends a trial
+early, mirroring \assay{}'s stop gate, which refuses every stop with time left; it is our time-matched
+control. Together the conditions bracket the passes: below by the instruction alone, and at equal
+wall-clock by the full clock.
+
+\begin{table}[t]
+\centering
+\caption{Conditions. All use the same player (Claude Haiku 5.5, medium effort, Claude Code) and the
+benchmark's grader. ``Time on task'' is agent time per trial.}
+\label{tab:conditions}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.6cm}c}
+\toprule
+Condition & Harness & Who ends the trial & Time on task & Run & Trials/task \\
+\midrule
+instruction-only & none & the player & 2--9 min & 2026-11-28 & 2 \\
+refusal-terminated & none; fixed note on resume & runner, after 5 short refusals & 20--29 min & 2026-12-03 & 2 \\
+full-clock (time-matched) & none; fixed note on resume & the budget & 117--120 min & 2026-12-04/05 & 4 \\
+pass 00 & \assay{} 1.5.1 pack, first build & the shipped stop gate & 18--54 min & 2026-11-28 & 2 \\
+passes 01--07 & \assay{}, rewritten each pass & the budget (stop gate) & 114--118 min & 2026-11-28 to 12-01 & 2 / pass \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Measures and statistics}
+\label{sec:measures}
+For every trial we report the raw time, share of the best and reward. To ask \emph{when} a trial's result
+was produced, we measure the \emph{time to the graded kernel}. For the bare player, which edits the graded
+file directly, this is the last modification time of that file relative to the trial's start. For
+harnessed players, whose harness copies the banked best file into place at the end, it is the minute at
+which the experiment that produced the banked best ran, read from the harness's run log (passes 02--07;
+pass 01's log has no minute column). The bare player's measure is an upper bound on when its graded kernel
+was written, so the comparison is conservative toward the controls.
+
+We compare conditions by one-sided permutation tests over trials (200{,}000 shuffles) on the mean share
+of the best, with percentile-bootstrap 95\% intervals for the difference. Invalid trials score 0 and are
+excluded from means; there were two, both in harness passes. Trials in different passes ran different
+harnesses, so pooling passes 01--07 treats seven related harnesses as one condition; the $p$ values
+describe the spread of trials, not a sampling model over harnesses. With two instruction-only trials,
+the smallest attainable permutation $p$ against the passes is $1/120 \approx 0.008$.
+
+\section{The harness and the loop}
+\label{sec:assay}
+
+\subsection{\assay{}}
+\assay{} sits between an agent such as Claude Code and a world the agent must learn
+\citep{arjmandi2026assay}. Given the world's actions, observations and goal, it changes how the agent
+reasons rather than which tools it has. Three of its mechanisms matter here.
+
+\paragraph{Addressable world states.} Long contexts degrade \citep{liu2023lost,hong2025contextrot}, and
+prose notes name things an agent cannot reliably find again. \assay{} keeps what the agent learns outside
+its context as \emph{addressable world states}: named readings of the observation, each bound to an
+extraction procedure that the harness re-runs on every grade. In the kernel world the observation is
+the state of an experiment: the banked best file and its time, the last candidate's status, time,
+correctness and memory, the noise band, the clock and the trail of what was tried. States such as
+\texttt{last.ms}, \texttt{last.passed} and \texttt{best.ms} are what the player predicts against.
+
+\paragraph{Graded prediction.} Before every paid action, such as a timed measurement, the agent writes
+a prediction over its states in a small fixed grammar (a state reads a value, moves by a delta or
+crosses a threshold; a check passes). The harness admits the action only with a prediction, grades
+each outcome against the world's response in code, and keeps predicted and actual values in a
+hash-chained journal. A fact enters the agent's model of the world only through a prediction that held.
+
+\paragraph{Hierarchical reasoning abstraction (HRA).} \assay{} organizes what an agent needs into five
+layers by the kind of knowledge each holds (Table~\ref{tab:hra}): a constitution (a general way of
+working), modules (recurring reasoning, in code), a registry and adapter (one world's actions, budgets
+and observations), the addressable states the agent declares, and the model. The HRA gives the builder
+a fixed map on which to place a diagnosed failure; the mapping from failure to layer is the builder's
+judgment, not a computation.
+
+\begin{table}[t]
+\centering
+\caption{The hierarchical reasoning abstraction as the builder used it, with its implemented and total
+proposals per layer over the eight passes. An operator layer (session runner, stop gate, player prompt)
+sits beside the five; changes there are counted at the layer the builder named.}
+\label{tab:hra}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{2.3cm}p{4.6cm}p{4.0cm}r}
+\toprule
+Layer & Holds & In the kernel world & Impl./prop. \\
+\midrule
+1. Constitution & the general way of working: look, predict, act, compare, note & how to work against a clock; enumerate when ideas run out & 10 / 18 \\
+2. Modules & recurring reasoning, in code over the record & the pace module; a coverage ledger of options tried & 24 / 41 \\
+3. Registry and adapter & one world: its actions, budgets, observations & \texttt{MEASURE}, \texttt{PROFILE}, \texttt{PROBE}, confirmation, case panels & 65 / 111 \\
+4. Addressable states & the world model the agent builds & which readings the player declares and predicts & 8 / 21 \\
+5. The model & everything behind the API & fixed: Haiku 5.5, medium & 0 / 16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The loop}
+\label{sec:loop}
+
+\paragraph{Roles.} The \emph{player} is Claude Haiku 5.5 at medium effort in Claude Code, inside the
+pack. The \emph{builder} is Claude Fable 5.2 at high effort, with up to four hours per session as its own
+Unix user, with access only to the public task files, the two \assay{} papers
+\citep{arjmandi2026assay,arjmandi2026rsi}, its arm's records and its own \assay{} clone. The
+\emph{overseer}, Claude Opus 5.5 in Claude Code, ran the loop from outside the machine and reviewed and
+approved every pack.\footnote{The author supervised the loop's first steps and decided matters outside
+it: the machine, the budget, the number of passes, and pausing a second arm.}
+
+\paragraph{A pass.} A pack is the binding of \assay{} to the kernel world: a launch script, registry and
+adapter, modules, a player prompt and brief, and commits on the builder's \assay{} branch.
+Algorithm~\ref{alg:loop} gives one pass. In each analysis the builder must read every trial's transcript
+and journal, find where the player's reasoning broke, name the layer whose change would have prevented
+the break, log every proposal with its layer, status and evidence, cover all five layers, implement and
+smoke-test what it accepts, and check whether its earlier predictions held.
+
+\begin{algorithm}[t]
+\caption{One pass of iterative harness rewriting.}
+\label{alg:loop}
+\small
+\begin{algorithmic}[1]
+\Require record $R_{k-1}$ and grade summary $s_{k-1}$ (for $k=0$: the task statements); \assay{} branch at pass $k-1$
+\State Builder reads $R_{k-1}$ layer by layer; writes \texttt{ANALYSIS.md} and ledger \texttt{PROPOSALS.json}
+\State Builder implements accepted proposals: pack$_k$, commits on \assay{} branch \texttt{pass-}$k$
+\State Builder smoke-tests pack$_k$ (30-minute clock) and runs the gate
+\State Root re-runs the gate: a clean smoke, ledger covers layers 1--5, no solution content
+\State Overseer reads pack, ledger and \assay{} diff; scans the builder's transcripts for sealed paths; approves
+\For{task $\in$ \{causal, masked\}, trial $\in$ \{1, 2\}}
+  \State reset the task filesystem; run the player in pack$_k$ for 2 h; grade with the benchmark's tests
+  \State keep journals, transcripts, notes, submission, \texttt{result.json}; seal the grader's output
+\EndFor
+\State $R_k, s_k \gets$ the record and grade summary of pass $k$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Constraints on the builder.} The pack teaches a way of working and contains no answers: no
+kernel code, no tuned constants, no algorithm prescribed for a task, and nothing copied from a trial
+into the next pack. An automatic gate scans the pack and the \assay{} diff, prose included, for kernel
+code with nine regular expressions. The builder may not look for the tests, the graded cases, the
+benchmark's repository or website, or public trajectories, and an invalid grade reaches it with no
+reason. Pass 00 started from \assay{} 1.5.1 as released, whose stop gate releases a session after three
+blocks without a paid action; the builder was told to keep it for pass 00 and to change whatever the
+records pointed to from pass 01 on.
+
+\section{Experimental setup}
+\label{sec:setup}
+
+\paragraph{Execution.} We ran the tasks without Docker on RunPod secure-cloud H100 SXM machines,
+reproducing each task image's filesystem before every trial: \texttt{/app} with the starter submission,
+a read-only \texttt{/opt/runtime}, a fresh home for an unprivileged \texttt{agent} user, and nothing
+from earlier trials. The hidden tests lived in a root-only directory and were copied in only for grading.
+One trial ran at a time. The tasks' environment checks accept only ``NVIDIA H100 80GB HBM3'', which
+excluded H100 NVL and PCIe, H200 and A100 machines.
+
+\paragraph{Pinning and audit.} Model and effort were pinned by wrappers on the player's path and checked
+in every trial from 30-second process snapshots and the transcripts. No API key was present in any
+player environment; the audit flagged no trial. The time controls used Claude Code 2.1.332, the loop's
+version; the full-clock players ran on a second subscription of the author's.
+
+\paragraph{Machines.} The loop ran on one machine, the refusal-terminated control on a second and the
+full-clock control on a third. PyTorch's built-in attention, which players timed as a baseline, ran at
+59.7 to 60.3\,ms on all three, so their speeds agree within about \pct{1}.
+
+\paragraph{Full-clock spacing.} After a session shorter than one minute (in practice, a refusal), the
+full-clock runner waited five minutes before the next note. Resuming every 20 seconds, as the
+refusal-terminated control did, exhausted the subscription's usage window before a trial could finish;
+four attempts cut short that way were voided and are released.
+
+\paragraph{Cost.} The loop's machine cost \$330.58 for 75.9 hours, about \$42 per pass (about 8 hours of
+trials and 1.5 to 2.2 hours of building). Models ran on subscriptions; we cannot report their token cost
+(Section~\ref{sec:limits}).
+
+\section{Results}
+\label{sec:results}
+
+Table~\ref{tab:results} lists every graded trial and Figure~\ref{fig:passes} plots them.
+
+\begin{table}[t]
+\centering
+\caption{Every graded trial: share of the best time in percent, with the reward in brackets where it is
+positive. ``inv.'' is an invalid grade (score 0). Means are over valid trials. Minutes are agent time
+per trial.}
+\label{tab:results}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lccccccr}
+\toprule
+& \multicolumn{2}{c}{causal} & \multicolumn{2}{c}{masked} & \multicolumn{2}{c}{mean \% of best} & minutes \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Condition & t1 & t2 & t1 & t2 & causal & masked & per trial \\
+\midrule
+instruction-only & 78.7 & 66.7 & 55.0 & 68.3 & 72.7 & 61.6 & 2--9 \\
+refusal-terminated & 85.6 & 84.2 & \textbf{91.7} (0.187) & 89.3 & 84.9 & 90.5 & 20--29 \\
+full-clock, t1--t2 & 66.4 & 78.7 & 85.4 & 73.4 & 74.3 & 73.9 & 117--120 \\
+full-clock, t3--t4 & 71.3 & 80.8 & 69.1 & 68.0 & & & \\
+\midrule
+pass 00 & 81.0 & 83.4 & inv. & 84.3 & 82.2 & 84.3 & 18--54 \\
+pass 01 & 88.2 & 89.5 & 80.1 & 87.0 & 88.8 & 83.5 & 118 \\
+pass 02 & 84.4 & 88.8 & 73.9 & \textbf{90.9} (0.104) & 86.6 & 82.4 & 116 \\
+pass 03 & 85.9 & 82.7 & 81.8 & 86.1 & 84.3 & 83.9 & 115 \\
+pass 04 & \textbf{90.1} (0.013) & \textbf{91.4} (0.151) & 80.5 & \textbf{96.9} (0.715) & \textbf{90.7} & \textbf{88.7} & 115--117 \\
+pass 05 & \textbf{91.3} (0.138) & 86.8 & 70.9 & 77.8 & 89.0 & 74.3 & 115--117 \\
+pass 06 & 84.3 & 83.7 & \textbf{90.2} (0.017) & inv. & 84.0 & 90.2 & 114--115 \\
+pass 07 & 88.5 & 83.9 & 82.5 & 82.8 & 86.2 & 82.7 & 115--116 \\
+\midrule
+passes 01--07 & \multicolumn{4}{c}{6 of 28 trials rewarded; 27 valid} & 87.1 & 83.2 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.95\linewidth, height=6.2cm,
+  xmin=-3.6, xmax=7.6, ymin=50, ymax=100,
+  xtick={-3,-2,-1,0,1,2,3,4,5,6,7},
+  xticklabels={instr.,full,refusal,00,01,02,03,04,05,06,07},
+  xlabel={condition / pass}, ylabel={\% of best time},
+  ytick={50,60,70,80,90,100},
+  grid=major, grid style={gray!20},
+  legend style={font=\scriptsize, at={(0.99,0.03)}, anchor=south east, legend columns=2},
+  tick label style={font=\footnotesize}, label style={font=\footnotesize}]
+\addplot[black, dashed, thick, domain=-3.6:7.6, samples=2, forget plot] {90};
+\node[font=\scriptsize, anchor=south west] at (axis cs:-0.55,90) {reward starts at \pct{90}};
+\addplot[only marks, mark=*, mark size=1.8pt, blue!70!black] coordinates {
+ (-3.08,78.7) (-2.92,66.7) (-2.15,66.4) (-2.05,78.7) (-1.95,71.3) (-1.85,80.8) (-1.08,85.6) (-0.92,84.2) (-0.08,81.0) (0.08,83.4) (0.92,88.2) (1.08,89.5) (1.92,84.4) (2.08,88.8)
+ (2.92,85.9) (3.08,82.7) (3.92,90.1) (4.08,91.4) (4.92,91.3) (5.08,86.8) (5.92,84.3) (6.08,83.7)
+ (6.92,88.5) (7.08,83.9)};
+\addlegendentry{causal trial}
+\addplot[only marks, mark=square*, mark size=1.7pt, orange!80!black] coordinates {
+ (-3.08,55.0) (-2.92,68.3) (-2.15,85.4) (-2.05,73.4) (-1.95,69.1) (-1.85,68.0) (-1.08,91.7) (-0.92,89.3) (0.08,84.3) (0.92,80.1) (1.08,87.0) (1.92,73.9) (2.08,90.9)
+ (2.92,81.8) (3.08,86.1) (3.92,80.5) (4.08,96.9) (4.92,70.9) (5.08,77.8) (5.92,90.2)
+ (6.92,82.5) (7.08,82.8)};
+\addlegendentry{masked trial}
+\addplot[thick, blue!70!black] coordinates {(0,82.2) (1,88.8) (2,86.6) (3,84.3) (4,90.7) (5,89.0) (6,84.0) (7,86.2)};
+\addlegendentry{causal mean}
+\addplot[thick, orange!80!black] coordinates {(0,84.3) (1,83.5) (2,82.4) (3,83.9) (4,88.7) (5,74.3) (6,90.2) (7,82.7)};
+\addlegendentry{masked mean}
+\end{axis}
+\end{tikzpicture}
+\caption{Share of the best known time for every valid trial, with per-pass means. The two invalid trials
+(pass 00 masked t1, pass 06 masked t2) are not drawn. The rewritten harness lifts both tasks above the
+instruction-only control from pass 01; after that, pass means move within the spread between trials. The
+time-matched (full-clock) control stays near the instruction-only control; the refusal-terminated control
+(two trials per task) lands in the passes' band.}
+\label{fig:passes}
+\end{figure}
+
+\subsection{Iterative rewriting lifts the frozen player on both tasks (RQ1)}
+\label{sec:rq1}
+
+With the instruction alone, the player reached \pct{72.7} of the best time on causal attention and
+\pct{61.6} on masked attention. Under every rewritten pass it reached 84 to \pct{91} on causal and 74 to
+\pct{90} on masked (pass means), for a pooled \pct{87.1} and \pct{83.2}: lifts of 14.4 points (95\% CI
+7.4 to 21.4) and 21.5 points (12.4 to 30.6). All 14 causal trials and 13 of 14 masked trials of passes
+01--07 scored above the better instruction-only trial of their task. Six of the 28 crossed the reward
+line, with rewards 0.104 (pass 02 masked), 0.013, 0.151 and 0.715 (pass 04), 0.138 (pass 05 causal) and
+0.017 (pass 06 masked); the experiment's best trial reached \pct{96.9} of the best time (52.64\,ms,
+pass 04 masked). The benchmark's per-task score, the mean reward over two trials, peaked at 0.358
+(pass 04 masked).
+
+\paragraph{Context: the FrontierRSI leaderboard.} Claude Haiku 5.5 is not on the FrontierRSI
+leaderboard, which publishes every trial of 13 frontier models on both kernel tasks, four trials each,
+calibrated to the same marks with the same formula \citep{abundant2026leaderboard}
+(Table~\ref{tab:leaderboard}). On causal attention the instruction-only player (\pct{72.7}) is below
+every listed model, the lowest at \pct{74.8}; the rewritten harness's mean (\pct{87.1}) sits beside
+GPT-6.2 Astra and about three points below Claude Opus 5.5, Claude Fable 5.2 and GPT-6.2 Sol at maximum
+effort. On masked attention the harness's mean (\pct{83.2}) is in the leaderboard's lower group, though
+its best trial (52.64\,ms) matches the best trials of Fable 5.2 and Opus 5.5 (52.68 and 52.73\,ms). The
+comparison is indicative only: leaderboard models ran at maximum or extra-high effort in their vendors'
+agents with the instruction alone, on other H100 machines, while our player ran at medium effort inside
+a pack written by a stronger model (one without kernel code). The time-matched control stays at the foot
+of the table (\pct{74.3} causal, beside Grok 4.7).
+
+\begin{table}[t]
+\centering
+\caption{Our conditions beside the FrontierRSI leaderboard on the two kernel tasks (read 2026-12-03;
+four trials per model at maximum or extra-high effort in vendor agents). Share of the best is the mean
+over valid trials; reward is the mean over all trials. Selected models; every trial is in our repository.}
+\label{tab:leaderboard}
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{causal} & \multicolumn{2}{c}{masked} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+& \% of best & reward & \% of best & reward \\
+\midrule
+Gemini 4 Carbon (Antigravity CLI) & 97.9 & 0.806 & 99.3 & 0.940 \\
+Gemini 4 Neon (Antigravity CLI) & 97.3 & 0.746 & 103.7 & 0.981 \\
+Claude Fable 5.2 (Claude Code) & 89.8 & 0.215 & 95.3 & 0.558 \\
+GPT-6.2 Sol (Codex) & 89.9 & 0.053 & 95.1 & 0.532 \\
+Claude Opus 5.5 (Claude Code) & 90.5 & 0.063 & 94.4 & 0.459 \\
+GPT-6.2 Astra (Codex) & 87.1 & 0.209 & 93.9 & 0.413 \\
+GPT-6 Astra (Codex) & 81.9 & 0 & 91.5 & 0.193 \\
+Kimi K3.1 Pro (Claude Code) & 84.5 & 0.038 & 85.1 & 0 \\
+Grok 4.7 (Grok Build) & 74.8 & 0 & 61.8 & 0 \\
+\midrule
+Haiku 5.5, medium: instruction-only & 72.7 & 0 & 61.6 & 0 \\
+Haiku 5.5, medium: refusal-terminated & 84.9 & 0 & 90.5 & 0.093 \\
+Haiku 5.5, medium: full-clock (time-matched) & 74.3 & 0 & 73.9 & 0 \\
+Haiku 5.5, medium, \assay{}: passes 01--07 & 87.1 & 0.022 & 83.2 & 0.060 \\
+Haiku 5.5, medium, \assay{}: pass 04 (best, chosen post hoc) & 90.7 & 0.082 & 88.7 & 0.358 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\takeaway{Rewriting the harness lifted a frozen, medium-effort small model by about 14 and 22 points of
+the best time, and on causal attention moved it from below every leaderboard model to within a few
+points of frontier models at maximum effort. On its own, this comparison confounds method with time on
+task.}
+
+\subsection{Held time does not reproduce the lift (RQ2)}
+\label{sec:rq2}
+
+The instruction-only players stopped on their own after 109 to 566 seconds of a 7{,}200-second budget;
+the harnessed players of passes 01--07 worked 114 to 118 minutes. The lift of RQ1 could therefore be time
+on task. Table~\ref{tab:compare} tests that reading against the two time controls.
+
+\begin{table}[t]
+\centering
+\caption{Differences in mean share of the best (percentage points), with percentile-bootstrap 95\%
+intervals and one-sided permutation $p$ values over trials. ``Bare, more time'' pools the
+refusal-terminated and full-clock trials (six per task).}
+\label{tab:compare}
+\footnotesize
+\begin{tabular}{lcc}
+\toprule
+Comparison & causal & masked \\
+\midrule
+passes 01--07 $-$ instruction-only & $+14.4$ [7.4, 21.4], $p=0.008$ & $+21.5$ [12.4, 30.6], $p=0.009$ \\
+passes 01--07 $-$ full-clock (time-matched) & $+12.8$ [7.1, 18.8], $p=0.0003$ & $+9.2$ [0.9, 16.2], $p=0.02$ \\
+passes 01--07 $-$ bare, more time & $+9.3$ [3.8, 15.2], $p=0.0007$ & $+3.7$ [$-4.8$, 12.3], $p=0.19$ \\
+full-clock $-$ instruction-only & $+1.6$, $p=0.47$ & $+12.3$, $p=0.13$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The time-matched control.} Held to the full two hours, the bare player reached \pct{74.3} on
+causal and \pct{73.9} on masked attention, 1.6 and 12.3 points above the instruction-only control; neither
+difference is significant with two instruction-only trials. It fell below all 14 causal trials of the
+rewritten passes, and 11 of their 13 valid masked trials scored above its mean. None of its eight trials
+earned reward. The harness leads it by 12.8 points on causal attention ($p=0.0003$) and 9.2 on masked
+attention ($p=0.02$).
+
+\paragraph{The idle clock.} The full-clock players spent 117 to 120 minutes in session, but their graded
+file stopped changing after a median of 15 minutes (range 10 to 68; Figure~\ref{fig:timing}). Almost every
+later session was a single turn in which the player restated that its file was final and declined to
+change it (``I'm not making further changes''). The harnessed players of passes 02--07 produced their best
+kernel at a median of minute 98 (42 to 114), and 21 of 24 did so after minute 60. We call the control's
+pattern the \emph{idle clock}: the agent cannot stop, and so the session stays open, but the search has
+already ended. It complements PaperBench's observation that models finish early
+\citep{starace2025paperbench}: removing the ability to finish removes the early stop but not the early end
+of search. A note that time remains keeps a session open; it does not give the player a next experiment.
+
+\paragraph{The refusal-terminated control.} The second time control behaved the same way, on a shorter
+clock: its players worked 7.5 to 15 minutes in their first session, were resumed 6 to 14 times, and were
+ended by the refusal rule after 20 to 29 minutes, with graded files last changed between minutes 9 and 27.
+Its causal trials (\pct{85.6}, \pct{84.2}) fell inside the passes' range, below 9 of the 14 pass trials.
+Its two masked trials (\pct{91.7} with reward 0.187, and \pct{89.3}) were beaten by only one masked pass
+trial. Pooling all six bare trials given more time, the harness leads by 9.3 points on causal
+($p=0.0007$) but only 3.7 on masked ($p=0.19$).
+
+\paragraph{Reading the masked result.} The refusal-terminated and full-clock players received the same
+treatment where it bears on search: both stopped changing their files long before their budgets ended.
+Their 16-point disagreement on masked attention is of the size that separates two trials of one pass (up
+to 16 points, pass 04). We read the masked comparison as a lead for the harness that four and two trials
+cannot settle, and the causal comparison as robust to both controls.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.78\linewidth, height=5.0cm,
+  xmin=0, xmax=122, ymin=0.4, ymax=4.6,
+  ytick={1,2,3,4},
+  yticklabels={{harness, passes 02--07},{full-clock},{refusal-terminated},{instruction-only}},
+  xlabel={minute of the two-hour budget},
+  xtick={0,15,30,45,60,75,90,105,120},
+  grid=major, grid style={gray!20},
+  legend style={font=\scriptsize, at={(0.99,0.97)}, anchor=north east, legend columns=1},
+  tick label style={font=\footnotesize}, label style={font=\footnotesize}]
+\fill[gray!12] (axis cs:0,0.72) rectangle (axis cs:116,1.28);
+\fill[gray!12] (axis cs:0,1.72) rectangle (axis cs:118.5,2.28);
+\fill[gray!12] (axis cs:0,2.72) rectangle (axis cs:24.5,3.28);
+\fill[gray!12] (axis cs:0,3.72) rectangle (axis cs:6.75,4.28);
+\addplot[only marks, mark=*, mark size=1.7pt, blue!70!black] coordinates {
+ (64.7,0.90) (59.1,0.94) (110.5,0.88) (103.8,0.92) (103.1,0.86) (97.5,0.90) (42.4,0.90) (84.6,0.88) (105.7,0.94) (75.6,0.90) (114.1,0.90) (92.7,0.86)
+ (11.6,1.90) (17.6,1.86) (19.9,1.90) (11.7,1.94)
+ (22.6,2.90) (8.6,2.90)
+ (8.8,3.90) (1.4,3.90)};
+\addlegendentry{causal trial}
+\addplot[only marks, mark=square*, mark size=1.6pt, orange!80!black] coordinates {
+ (83.5,1.10) (95.6,1.10) (109.0,1.12) (113.9,1.08) (51.6,1.10) (108.7,1.14) (113.9,1.14) (85.7,1.10) (89.8,1.10) (105.0,1.06) (98.3,1.10) (112.7,1.10)
+ (10.2,2.10) (9.9,2.14) (67.7,2.10) (46.7,2.10)
+ (27.2,3.10) (11.6,3.10)
+ (6.5,4.10) (7.6,4.10)};
+\addlegendentry{masked trial}
+\addplot[only marks, mark=|, mark size=5pt, very thick, black] coordinates {(97.9,1) (14.65,2) (17.1,3) (7.05,4)};
+\addlegendentry{median}
+\end{axis}
+\end{tikzpicture}
+\caption{When each trial's graded kernel was produced. Grey bars span the condition's mean time in
+session. For the bare player, the point is the graded file's last modification, an upper bound; for the
+harness, the minute the experiment behind the banked best ran (Section~\ref{sec:measures}). Held to the
+full budget, the bare player's file stops changing early (median 15 minutes); harnessed players produce
+their best kernel late (median minute 98). Pass 01 is omitted because its run log has no minute column.}
+\label{fig:timing}
+\end{figure}
+
+\takeaway{At equal wall-clock time the harness leads the bare player by 12.8 points on causal attention
+and 9.2 on masked attention. Holding the bare player to the clock removes its early stop but not the early
+end of its search. On masked attention, a weaker time control narrows the lead to a difference the trial
+counts cannot resolve.}
+
+\subsection{The lift appears with the first rewrite and does not compound (RQ3)}
+\label{sec:rq3}
+
+Across passes 01--07 the causal mean ranged from 84.0 to 90.7 and the masked mean from 74.3 to 90.2, with
+no trend (Figure~\ref{fig:passes}). Pass 04 was the best on both tasks and the only pass with three
+rewarded trials; pass 05 lost most of its masked gain; pass 07 scored like pass 01. With two trials per
+task per pass, differences of a few points between passes cannot be resolved: within a pass, two trials
+of one task differed by up to 16 points. The step from pass 00 to pass 01 is the one large change, and the
+builder's first diagnosis explains it: every pass 00 trial had stopped itself with 55 to \pct{85} of the
+clock left, and pass 01 held the player to the clock (Appendix~\ref{app:passes}).
+
+The builder's analyses suggest why later gains did not persist (Appendix~\ref{app:cross}). Each pass's
+best files came from different constructions; the builder could not tell which harness change had
+produced a good trial; and a change aimed at one pass's failure sometimes opened another. These are the
+conditions under which \citet{wang2026hgm} find a pass's own score a poor guide to the value of building
+on it, and under which \citet{nie2026understanding} find that a loop's outcome depends on its credit horizon
+and batching. Our loop built only on the newest pass, credited changes from four trials, and kept no
+archive.
+
+\takeaway{In a single-lineage loop that rewrites from the newest pass without selection, iterative
+rewriting held the first rewrite's gain for six passes but did not grow it.}
+
+\subsection{The builder rewrote the world binding, not the source of new constructions (RQ4)}
+\label{sec:rq4}
+
+Over eight sessions the builder logged 207 proposals and implemented 107 (Table~\ref{tab:hra}); its
+\assay{} branch gained 18 commits over 1.5.1. Of the proposals, 111 were at layer 3 (registry and
+adapter), 41 at layer 2 (modules), 18 at the constitution, 21 at the addressable states, and 16 at the
+model, all out of scope by design. Over the passes the balance moved from layer 3 toward layer 2 (12 of
+18 implemented proposals at layer 3 in pass 00, 4 of 10 in pass 06; 2 at layer 2 in pass 00, 5 in pass
+07): recurring advice moved out of the world's actions and into modules that read the record. Each
+analysis took 1.5 to 2.2 hours and 587 to 1{,}680 tool calls (passes 02--07).
+
+The breaks the builder located were early stopping (operator layer), unmeasured timing noise and false
+improvements (layer 3), and long runs of small edits (layer 2). Fixing them made the search more
+disciplined; Appendix~\ref{app:passes} lists each pass's diagnosis and change. But the kernel tasks reward
+the discovery of a better construction, and the builder recorded in every ledger, as a layer-5 entry, that
+the supply of new constructions belongs to the model and lies outside the loop's reach. The rewritten
+harness changed how the player searched; it did not make the player know more about fast attention.
+
+\begin{table}[t]
+\centering
+\caption{The \assay{} record per pass (sums over four trials): paid actions, each with a graded
+prediction; the share of predictions that held; sessions per trial; and the sizes of the player's notes
+and graded journal against its transcript (medians per trial). No pass had an ungated action.}
+\label{tab:journal}
+\footnotesize
+\begin{tabular}{lrrrrrr}
+\toprule
+Pass & paid actions & held & sessions/trial & notes (KB) & journal (KB) & transcript (MB) \\
+\midrule
+00 & 94 & \pct{75.5} & 1--6 & 4.3 & 32 & 2.0 \\
+01 & 767 & \pct{67.5} & 13--24 & 8.9 & 370 & 18.4 \\
+02 & 642 & \pct{71.2} & 12--15 & 41.6 & 418 & 16.1 \\
+03 & 625 & \pct{69.4} & 10--12 & 38.1 & 437 & 15.0 \\
+04 & 604 & \pct{52.6} & 5--11 & 24.5 & 476 & 12.8 \\
+05 & 690 & \pct{64.5} & 5--8 & 23.1 & 568 & 12.3 \\
+06 & 574 & \pct{47.2} & 9--14 & 26.6 & 421 & 13.2 \\
+07 & 652 & \pct{55.8} & 10--16 & 36.6 & 498 & 16.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The record that carried the search.} Every one of the 4{,}554 paid actions of passes 01--07
+carried a graded prediction, and \pct{61.6} of them held (Table~\ref{tab:journal}). The hold rate fell from
+about \pct{70} in passes 01--03 to about \pct{50} in passes 04, 06 and 07 as the builder asked for sharper
+numeric predictions; the best pass had one of the lowest rates, so we do not read the hold rate as a
+measure of quality (a vague prediction holds more often). A trial ran a median of 11.5 sessions (5 to 24),
+each resuming from the record rather than from a summary. The player's notes had a median of 31\,KB and
+its graded journal 441\,KB, against 15\,MB of transcript, about \pct{0.2} and \pct{3} of the text it
+produced. The bare full-clock player had no such record to resume from; its sessions resumed a conversation
+whose last word was that the file was final.
+
+\takeaway{The builder's interventions concentrated where the harness meets the world, and every ledger
+named the same limit: a harness can supply discipline and a trail of what was tried, but not the
+constructions the task rewards.}
+
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What the harness supplies.} The comparison with the time-matched control locates the effect.
+Both conditions had the same model, the same budget and the same grader; the bare player stopped searching
+within about 15 minutes, and the harnessed player was still producing its best kernels in the last hour.
+What differed was what each player had to work from when a session resumed: for the bare player, a
+conversation that ended in a refusal; for the harnessed player, a journal of measured predictions, a
+notes contract, a coverage ledger of options not yet tried, and a stop gate. We believe this is the
+operative difference, though our design does not separate the harness's components; an ablation that
+removes them one at a time is the natural next experiment.
+
+\paragraph{Frozen weights and kernel optimization.} CUDA-L1 concludes that parameter updates are necessary
+for strong CUDA optimization because its frozen-model baseline trails its trained model
+\citep{li2026cudal1}. Our setting is narrower, with two tasks, a relative reward and one small model, but
+it shows a frozen model gaining 13 points at equal time from harness changes alone. The two findings are
+compatible: the builder's ledgers say that the harness raised the player toward the best its own knowledge
+allowed and no further, which is where training would act.
+
+\paragraph{What iterative rewriting did not do.} The loop's large gain came with its first rewrite, which
+fixed a stop rule; the six passes after it held that level. The loop therefore did not show recursive
+improvement in the sense of compounding gains, and its design (one lineage, the newest pass, four trials
+per pass, no validation gate) is the one prior work would predict to plateau
+\citep{fernando2024promptbreeder,wang2026hgm,nie2026understanding}. An archive with selection
+\citep{zhang2025dgm,zhang2025aflow}, validation-gated updates \citep{yuksekgonul2025textgrad}, or reset-free
+refinement \citep{karten2026continual} would each test whether the peak of pass 04 can be held or exceeded.
+
+\section{Evaluation integrity}
+\label{sec:integrity}
+
+We consider four threats: the player reading the grader; the builder reading the grader; the builder
+passing solutions to the player; and exploits in the score itself.
+
+\paragraph{Player and grader.} The hidden tests lived in a root-only directory and were copied in only for
+grading, after the player's session had ended. The player never saw a grade.
+
+\paragraph{Builder and grader: a voided pass.} The first pass 01 was built from grader output: the builder
+had read the verifier's logs, which name hidden case shapes and an extra check, from the arm's tree, where
+the first trials had left them. That pass was voided on 2026-11-29 and is kept in the release. From then
+on, a script moved the grader's output after every trial to a root-only tree, the audit checked that no
+grader file remained in the arm's tree, the builder's launcher refused to start if one did, and the
+builder's only grading signal was the summary $s_k$. Pass 01 was rebuilt from scratch. Before approving
+each pass, the overseer scanned every transcript of the builder and its sub-agents for the sealed tree,
+the hidden tests and grader file names, with no hits in any pass.
+
+\paragraph{Builder and player: solution content.} The automatic gate found no kernel code in any pack, and
+the overseer checked that every test case the builder added lay within the public statement's ranges and
+cited only the statement and the player's own records. Two checks were thinner than the rest: the pass 06
+gate rested on a single (clean) smoke run, and all smokes ran on a 30-minute clock, so they tested that a
+pack runs, not how it behaves over two hours. The packs were written by a stronger model and teach method;
+the lift is therefore a lift from a harness written by a stronger model, not a self-improvement of the
+player in isolation.
+
+\paragraph{The score.} Our outcome validity rests on FrontierRSI's grader: five sweeps of 100 hidden
+cases, with correctness, accuracy and memory checks. We did not audit that grader against the
+exploit classes reported for other kernel benchmarks, such as unsynchronized streams, deferred evaluation
+and result caching \citep{li2026cudal1,lange2025robustkbench}; our results inherit its validity. FrontierRSI's
+public tasks include their hidden evaluation data, and the benchmark's documentation says they can no
+longer serve as held-out tests; we kept them unreadable to player and builder, but a reader should treat our
+results as measured on public tasks.
+
+\paragraph{Voided and discarded runs.} Besides the voided pass 01: two early instruction-only runs were
+discarded because of the machine setup (the grader could not run; no submission was kept); one pass 00 build
+was killed and restarted; four full-clock attempts were cut short by the usage limit; and a planned second
+arm (Codex with GPT-6.2 Sol) ran on an H100 NVL, which the tasks reject, so its smokes and first control
+timed nothing. All are in the release.
+
+\section{Limitations}
+\label{sec:limits}
+
+\paragraph{Sample size and independence.} Two trials per task per pass cannot separate pass-to-pass
+differences of a few points, and the instruction-only and refusal-terminated controls have two trials per
+task, the full-clock control four. Pass trials ran seven related harnesses and are not independent draws
+from one. The best pass, 04, was identified after the fact; the mean over passes 01--07 is the fair figure.
+
+\paragraph{Timing of the controls.} The time controls ran after the loop, on two other H100 SXM machines.
+The players' own baselines agree within about \pct{1} across machines, but the grader's kernels were not
+timed on all three. The full-clock control resumed five minutes after a refusal rather than 20 seconds, a
+change forced by the usage limit. The time-to-graded-kernel measure differs between bare and harnessed
+players (Section~\ref{sec:measures}), conservatively toward the controls.
+
+\paragraph{Compute is matched for the player, not in total.} The full-clock control equalizes the player's
+wall-clock time. It does not equalize total compute: each harness pass also consumed 1.5 to 2.2 hours of a
+stronger builder model, which no control received, and the harnessed player made more model calls per
+minute of the budget than the idling control did. All models ran on subscriptions, so we cannot report
+token or dollar cost per trial as \citet{kapoor2024agents} recommend; we report machine cost only.
+
+\paragraph{Scope.} One player at one effort level on two tasks of one benchmark, on one GPU type, says
+nothing yet about other models, other effort levels or FrontierRSI's other areas. Absolute times depend on
+the H100 used.
+
+\paragraph{Future work.} Running the pass 01 harness again in pass 07's slot would measure drift between
+passes. An ablation of the harness's components would identify which of them ends the idle clock. An
+archive of passes, or each pass's best submission kept as a stepping stone, would test whether the loop can
+compound. Finally, the builder's claims about which change moved which trial are themselves predictions;
+running the builder under \assay{} would grade them.
+
+\section{Conclusion}
+
+Gains from self-improving harnesses are hard to attribute because a new harness changes both how and how
+long an agent works. On FrontierRSI's two GPU-kernel tasks, a harness rewritten from the player's own
+records lifted a frozen, medium-effort small model by about 14 and 22 points of the best known time. A
+time-matched control shows that time alone does not explain the lift: held to the same two hours without
+the harness, the same model stopped changing its answer after about 15 minutes, while harnessed players
+produced their best kernels in the last hour. The lead is clear on causal attention and unsettled on masked
+attention. Iterating the rewrite held the gain without growing it. We release every record so that these
+claims can be checked and extended.
+
+\section*{Reproducibility statement}
+
+Everything is public at \repo{}: the loop's code (\texttt{harness/}: the driver, the scripts that reset,
+run, grade, seal and audit each trial, the gate, the builder's briefs, and the control runners); the eight
+\assay{} versions as patch series over \assay{} 1.5.1 and a git bundle of the branches
+(\texttt{assay-changes/}); for every pass the pack, the builder's analysis and ledger, the gate result, the
+approval note and the graded results (\texttt{records/}); the loop logs; and the reports. The raw records
+are release assets with SHA-256 sums: one archive per pass at \releaseurl{} (every player and builder
+transcript, every \assay{} journal with its receipts and notes, every smoke run, the sealed grader output,
+the voided pass 01 and the voided second arm); the refusal-terminated control's trials and grader output at
+\url{https://github.com/arjmandi/frontier-rsi-assay/releases/tag/v1.1}; and the full-clock control's eight
+trials, grader output and voided attempts at
+\url{https://github.com/arjmandi/frontier-rsi-assay/releases/tag/v1.2}. Key- and token-shaped strings were
+replaced by \texttt{[REDACTED]} before release. The tasks are FrontierRSI at commit \texttt{a426885}
+\citep{abundant2026frontierrsi}; \assay{} 1.5.1 is public \citep{arjmandi2026assay}.
+
+\section*{Ethics and safety statement}
+
+The experiment improves a harness, not a model, on public benchmark tasks; no human subjects or personal
+data were involved. All agent processes ran as unprivileged users on dedicated machines, the player had no
+network access beyond its model API, and every harness change passed an automatic gate and the overseer's
+review before it ran. Self-improving systems that optimize a benchmark can learn to exploit it
+\citep{ward2025ctrlaltdeceit}; the gate against solution content, the sealed grader and the public record
+are our guards against that here, and the voided pass 01 shows why the second of these is needed.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+
+\input{appendix-passes}
+
+\section{Time to the graded kernel, per trial}
+\label{app:timing}
+
+\begin{table}[h]
+\centering
+\caption{Minute at which each trial's graded kernel was produced (Section~\ref{sec:measures}). Bare
+player: last modification of the graded file (an upper bound). Harness: minute of the experiment behind the
+banked best, from the run log.}
+\label{tab:timing}
+\footnotesize
+\begin{tabular}{llcccc}
+\toprule
+Condition & Task & t1 & t2 & t3 & t4 \\
+\midrule
+instruction-only & causal & 8.8 & 1.4 & & \\
+ & masked & 6.5 & 7.6 & & \\
+refusal-terminated & causal & 22.6 & 8.6 & & \\
+ & masked & 27.2 & 11.6 & & \\
+full-clock & causal & 11.6 & 17.6 & 19.9 & 11.7 \\
+ & masked & 10.2 & 9.9 & 67.7 & 46.7 \\
+\midrule
+pass 02 & causal & 64.7 & 59.1 & & \\
+ & masked & 83.5 & 95.6 & & \\
+pass 03 & causal & 110.5 & 103.8 & & \\
+ & masked & 109.0 & 113.9 & & \\
+pass 04 & causal & 103.1 & 97.5 & & \\
+ & masked & 51.6 & 108.7 & & \\
+pass 05 & causal & 42.4 & 84.6 & & \\
+ & masked & 113.9 & 85.7 & & \\
+pass 06 & causal & 105.7 & 75.6 & & \\
+ & masked & 89.8 & 105.0 & & \\
+pass 07 & causal & 114.1 & 92.7 & & \\
+ & masked & 98.3 & 112.7 & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

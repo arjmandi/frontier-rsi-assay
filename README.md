@@ -1,7 +1,9 @@
 # Recursive self-improvement of ASSAY on FrontierRSI GPU kernels
 
-The complete record of the experiment in the paper *Recursive Self-Improvement of a Reasoning Harness on
-FrontierRSI GPU Kernels: Eight Passes of ASSAY with Claude Haiku 5.5* (Arjmandi, 2026).
+The complete record of the experiment in the paper *Time Is Not Search: Harness Rewriting versus Time on Task
+for a Frozen Small Model on GPU Kernels* (Arjmandi, 2026; [PDF](paper/time-is-not-search.pdf), LaTeX source in
+`paper/`). An earlier draft was titled *Recursive Self-Improvement of a Reasoning Harness on FrontierRSI GPU
+Kernels: Eight Passes of ASSAY with Claude Haiku 5.5*.
 
 - **Player:** Claude Haiku 5.5, medium effort, in Claude Code, inside an ASSAY pack.
 - **Builder:** Claude Fable 5.2, high effort. It built pass 00 from the task statements and ASSAY 1.5.1, then
@@ -9,7 +11,7 @@ FrontierRSI GPU Kernels: Eight Passes of ASSAY with Claude Haiku 5.5* (Arjmandi,
 - **Tasks:** FrontierRSI `gpu-kernels/kernel-causal-attention` and `gpu-kernels/kernel-masked-attention`
   ([abundant-ai/frontier-rsi](https://github.com/abundant-ai/frontier-rsi) at commit `a426885`), 2 trials per
   task per stage, 2 h each, one H100 SXM, graded by the benchmark's own tests.
-- **Dates:** 2026-11-28 to 2026-12-01; the clock-nudged control ran on 2026-12-03 and the full-clock control on
+- **Dates:** 2026-11-28 to 2026-12-01; the clock-nudged (in the paper, refusal-terminated) control ran on 2026-12-03 and the full-clock control on
   2026-12-04 and 05, each on another H100 SXM.
 
 Results are in [FINAL-REPORT.md](FINAL-REPORT.md) (written summary) and [REPORT.md](REPORT.md) (generated
@@ -19,11 +21,12 @@ per-trial tables).
 
 | Path | Contents |
 |---|---|
+| `paper/` | The paper: `time-is-not-search.pdf` and its LaTeX source |
 | `harness/` | The loop: `rsi` (driver), `config.sh`, `pod/` (setup, trial reset, run, grade, seal, audit, gate, report), `briefs/` (the builder's rules, build and analyze briefs), `SETUP.md` |
 | `assay-changes/pass-NN/` | The builder's ASSAY commits for each pass, as a patch series over the previous pass (pass 00 over ASSAY `v1.5.1`) |
 | `assay-changes/assay-rsi-frontier-haiku.bundle` | Git bundle of the eight branches `rsi-frontier/haiku/pass-00` to `pass-07` and tag `v1.5.1` |
 | `records/haiku/controls/` | The instruction-only control trials |
-| `records/haiku/clock-controls/` | The clock-nudged control trials: the instruction alone, resumed with a fixed note that time remains whenever the player ended its turn (`harness/pod/clockrun.sh`) |
+| `records/haiku/clock-controls/` | The clock-nudged (refusal-terminated) control trials: the instruction alone, resumed with a fixed note that time remains whenever the player ended its turn (`harness/pod/clockrun.sh`) |
 | `records/haiku/hold-controls/` | The full-clock control trials: the same note, never ended early, with a 5-minute wait after a refusal; four trials per task (`clockrun.sh` with `CLOCK_HOLD=1`, run under `harness/pod/watchdog.sh`) |
 | `records/void-hold-attempts-2026-12-04/` | Why four earlier full-clock attempts were voided (cut by the subscription's usage limit) |
 | `records/haiku/passes/pass-NN/` | `pack/` (what the player ran), `fable/` (analysis, ledger `PROPOSALS.json`, build report, ASSAY commit list), `gate.json`, `trials/` (notes, submission, `result.json`, audit) |
