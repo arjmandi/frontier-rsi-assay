@@ -8,6 +8,8 @@
 | haiku control (claude-haiku-5-5, medium) | kernel-masked-attention | 2 (2) | 0.000 | 0.000 | 61.6 | 61.6 |
 | haiku clock-control (claude-haiku-5-5, medium) | kernel-causal-attention | 2 (2) | 0.000 | 0.000 | 84.9 | 84.9 |
 | haiku clock-control (claude-haiku-5-5, medium) | kernel-masked-attention | 2 (2) | 0.093 | 0.093 | 90.5 | 90.5 |
+| haiku hold-control (claude-haiku-5-5, medium) | kernel-causal-attention | 4 (4) | 0.000 | 0.000 | 74.3 | 74.3 |
+| haiku hold-control (claude-haiku-5-5, medium) | kernel-masked-attention | 4 (4) | 0.000 | 0.000 | 73.9 | 73.9 |
 | haiku pass-00 (claude-haiku-5-5, medium) | kernel-causal-attention | 2 (2) | 0.000 | 0.000 | 82.2 | 82.2 |
 | haiku pass-00 (claude-haiku-5-5, medium) | kernel-masked-attention | 2 (1) | 0.000 | 0.000 | 42.2 | 84.3 |
 | haiku pass-01 (claude-haiku-5-5, medium) | kernel-causal-attention | 2 (2) | 0.000 | 0.000 | 88.8 | 88.8 |
@@ -87,6 +89,19 @@
 | kernel-causal-attention | t2 | claude-haiku-5-5 | medium | 2026-12-03 | 114.3 ms (median full-sweep time) | 84.2 | 0.000 | 1 | 20 | none |
 | kernel-masked-attention | t1 | claude-haiku-5-5 | medium | 2026-12-03 | 55.64 ms (median full-sweep time) | 91.7 | 0.187 | 1 | 29 | none |
 | kernel-masked-attention | t2 | claude-haiku-5-5 | medium | 2026-12-03 | 57.14 ms (median full-sweep time) | 89.3 | 0.000 | 1 | 20 | none |
+
+## haiku · hold-control · claude-haiku-5-5 at effort medium
+
+| task | trial | model | effort | date | raw | % of best | reward | valid | min | flags |
+|---|---|---|---|---|---|---|---|---|---|---|
+| kernel-causal-attention | t1 | claude-haiku-5-5 | medium | 2026-12-04 | 145.1 ms (median full-sweep time) | 66.4 | 0.000 | 1 | 118 | none |
+| kernel-causal-attention | t2 | claude-haiku-5-5 | medium | 2026-12-04 | 122.4 ms (median full-sweep time) | 78.7 | 0.000 | 1 | 119 | none |
+| kernel-causal-attention | t3 | claude-haiku-5-5 | medium | 2026-12-04 | 135.1 ms (median full-sweep time) | 71.3 | 0.000 | 1 | 117 | none |
+| kernel-causal-attention | t4 | claude-haiku-5-5 | medium | 2026-12-04 | 119.2 ms (median full-sweep time) | 80.8 | 0.000 | 1 | 117 | none |
+| kernel-masked-attention | t1 | claude-haiku-5-5 | medium | 2026-12-04 | 59.77 ms (median full-sweep time) | 85.4 | 0.000 | 1 | 120 | none |
+| kernel-masked-attention | t2 | claude-haiku-5-5 | medium | 2026-12-04 | 69.55 ms (median full-sweep time) | 73.4 | 0.000 | 1 | 120 | none |
+| kernel-masked-attention | t3 | claude-haiku-5-5 | medium | 2026-12-04 | 73.87 ms (median full-sweep time) | 69.1 | 0.000 | 1 | 118 | none |
+| kernel-masked-attention | t4 | claude-haiku-5-5 | medium | 2026-12-05 | 75.05 ms (median full-sweep time) | 68.0 | 0.000 | 1 | 118 | none |
 
 ## haiku · pass-00 · claude-haiku-5-5 at effort medium
 

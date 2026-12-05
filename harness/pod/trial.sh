@@ -4,7 +4,7 @@
 # with the task's own tests/test.sh in a verifier-shaped tree, then audit the record.
 #   trial.sh <arm> <task> <kind> <out_dir> [pack_dir]
 #   kind: control (the instruction alone, as Harbor gives it) | clock (control, resumed until the budget ends:
-#         pod/clockrun.sh) | assay (the pack's launch.sh)
+#         pod/clockrun.sh) | hold (clock, never ended early) | assay (the pack's launch.sh)
 # SMOKE_SECONDS=N shortens the agent phase to N seconds and skips grading (tests are never touched).
 set -uo pipefail
 ARM=$1 TASK=$2 KIND=$3 OUT=$4 PACK=${5:-}
@@ -60,9 +60,10 @@ if [ "$KIND" = control ]; then
     CMD=(codex exec --json --skip-git-repo-check --dangerously-bypass-approvals-and-sandbox
          -m "$MODEL" -c "model_reasoning_effort=$EFFORT" "$INSTR")
   fi
-elif [ "$KIND" = clock ]; then
+elif [ "$KIND" = clock ] || [ "$KIND" = hold ]; then
   [ "$HOST" = claude ] || { echo "the clock-held control is written for Claude Code players"; exit 1; }
   AGENV+=("TASK_INSTRUCTION=$INSTR")
+  [ "$KIND" = hold ] && AGENV+=(CLOCK_HOLD=1)
   CMD=(bash "$HERE/clockrun.sh")
 else
   AGENV+=(PACK_HOME=/opt/pack ASSAY_HOME=/opt/assay TRIAL_LOG_DIR=/app/runs/assay-trial)

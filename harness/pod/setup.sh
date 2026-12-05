@@ -24,7 +24,9 @@ ln -sf /opt/conda/bin/python /usr/local/bin/python3
 if ! command -v node >/dev/null || [ "$(node -v | cut -c2- | cut -d. -f1)" -lt 22 ]; then
   curl -fsSL https://nodejs.org/dist/v22.21.1/node-v22.21.1-linux-x64.tar.xz | tar -xJ -C /usr/local --strip-components=1
 fi
-command -v claude >/dev/null && command -v codex >/dev/null || npm install -g --silent @openai/codex @anthropic-ai/claude-code
+command -v codex >/dev/null || npm install -g --silent @openai/codex
+# Claude Code pinned to the version the experiment ran on (2026-11-28 to 12-01).
+[ "$(claude --version 2>/dev/null | cut -d" " -f1)" = 2.1.332 ] || npm install -g --silent @anthropic-ai/claude-code@2.1.332
 echo "claude $(claude --version)  codex $(codex --version)"
 
 chown -R root:root /usr/local/lib/rsi && chmod -R go-w /usr/local/lib/rsi

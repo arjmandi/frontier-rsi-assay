@@ -1,0 +1,1 @@
+agent phase: arm=haiku gpu-kernels/kernel-causal-attention hold 7200s until Fri Dec  4 20:47:03 UTC 2026

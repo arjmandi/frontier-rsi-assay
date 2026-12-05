@@ -1,0 +1,6 @@
+[
+  {"batch": 1, "heads": 8, "length": 257, "head_dim": 64, "seed": 17},
+  {"batch": 4, "heads": 16, "length": 8191, "head_dim": 128, "seed": 29},
+  {"batch": 2, "heads": 16, "length": 1023, "head_dim": 128, "seed": 3},
+  {"batch": 3, "heads": 8, "length": 4097, "head_dim": 64, "seed": 5}
+]

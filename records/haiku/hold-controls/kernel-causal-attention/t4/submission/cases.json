@@ -1,0 +1,10 @@
+[
+  {"batch": 1, "heads": 8, "length": 256, "head_dim": 64, "seed": 1},
+  {"batch": 1, "heads": 8, "length": 257, "head_dim": 64, "seed": 17},
+  {"batch": 2, "heads": 8, "length": 511, "head_dim": 128, "seed": 3},
+  {"batch": 1, "heads": 16, "length": 1000, "head_dim": 128, "seed": 4},
+  {"batch": 4, "heads": 16, "length": 4095, "head_dim": 64, "seed": 5},
+  {"batch": 2, "heads": 8, "length": 4096, "head_dim": 128, "seed": 6},
+  {"batch": 4, "heads": 16, "length": 8191, "head_dim": 128, "seed": 29},
+  {"batch": 1, "heads": 8, "length": 8192, "head_dim": 64, "seed": 7}
+]
